@@ -1,0 +1,211 @@
+name: kofre
+
+x-backend-env: &backend-env
+  # Local server defaults (override production .env values where needed so the
+  # existing local kofre_pgdata volume and http://localhost:3000 work cleanly).
+  DATABASE_URL: postgresql+asyncpg://postgres:${LOCAL_POSTGRES_PASSWORD:-postgres}@db:5432/kofre
+  DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
+  DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+  DB_FORCE_CUSTOM_PLANS: ${DB_FORCE_CUSTOM_PLANS:-true}
+  DB_JIT: ${DB_JIT:-off}
+  SECRET_KEY: ${SECRET_KEY:-}
+  REQUIRE_SECRET_KEY: "false"
+  DEBUG: ${LOCAL_DEBUG:-true}
+  FRONTEND_URL: http://localhost:3000
+  TZ: ${TZ:-America/Sao_Paulo}
+  PLUGGY_CLIENT_ID: ${PLUGGY_CLIENT_ID:-}
+  PLUGGY_CLIENT_SECRET: ${PLUGGY_CLIENT_SECRET:-}
+  PLUGGY_OAUTH_REDIRECT_URI: ${PLUGGY_OAUTH_REDIRECT_URI:-}
+  PLUGGY_WEBHOOK_ROTATING: ${PLUGGY_WEBHOOK_ROTATING:-false}
+  PLUGGY_WEBHOOK_SECRET: ${PLUGGY_WEBHOOK_SECRET:-}
+  PLUGGY_WEBHOOK_SECRET_PREVIOUS: ${PLUGGY_WEBHOOK_SECRET_PREVIOUS:-}
+  ENABLE_BANKING_APP_ID: ${ENABLE_BANKING_APP_ID:-}
+  ENABLE_BANKING_PRIVATE_KEY_FILE: ${ENABLE_BANKING_PRIVATE_KEY_FILE:-/app/secrets/enable_banking_private.pem}
+  ENABLE_BANKING_API_URL: ${ENABLE_BANKING_API_URL:-https://api.enablebanking.com}
+  ENABLE_BANKING_OAUTH_REDIRECT_URI: ${ENABLE_BANKING_OAUTH_REDIRECT_URI:-}
+  SIMPLEFIN_ENABLED: ${SIMPLEFIN_ENABLED:-false}
+  SIMPLEFIN_API_URL: ${SIMPLEFIN_API_URL:-https://beta-bridge.simplefin.org}
+  OIDC_ENABLED: ${OIDC_ENABLED:-false}
+  OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-OIDC}
+  OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+  OIDC_SCOPES: ${OIDC_SCOPES:-openid email profile}
+  OIDC_AUTO_REGISTER: ${OIDC_AUTO_REGISTER:-true}
+  OIDC_EXISTING_USER_LINK_MODE: ${OIDC_EXISTING_USER_LINK_MODE:-disabled}
+  OIDC_REQUIRE_VERIFIED_EMAIL: ${OIDC_REQUIRE_VERIFIED_EMAIL:-true}
+  OIDC_SYNC_ROLES: ${OIDC_SYNC_ROLES:-false}
+  OIDC_ROLES_CLAIM: ${OIDC_ROLES_CLAIM:-groups}
+  OIDC_ADMIN_ROLES: ${OIDC_ADMIN_ROLES:-}
+  OIDC_WORKSPACE_ROLE_MAP: ${OIDC_WORKSPACE_ROLE_MAP:-}
+  LOCAL_AUTH_ENABLED: ${LOCAL_AUTH_ENABLED:-true}
+  REGISTRATION_ENABLED:
+  MANAGED_INSTANCE:
+  ACCOUNT_MANAGEMENT_URL:
+  MANAGED_ASSISTANT_PROVIDER:
+  MANAGED_ASSISTANT_MODEL:
+  MANAGED_ASSISTANT_TEMPERATURE:
+  MANAGED_ASSISTANT_PROMPT:
+  MANAGED_ASSISTANT_PROMPT_FILE:
+  OPENEXCHANGERATES_APP_ID: ${OPENEXCHANGERATES_APP_ID:-}
+  FX_SYNC_MODE: ${FX_SYNC_MODE:-on_demand}
+  TESOURO_DIRETO_ENABLED: ${TESOURO_DIRETO_ENABLED:-true}
+  PERFORMANCE_BENCHMARKS_ENABLED: ${PERFORMANCE_BENCHMARKS_ENABLED:-true}
+  PLUGINS_ENABLED: ${PLUGINS_ENABLED:-false}
+  PLUGINS_INDEX_URL: ${PLUGINS_INDEX_URL:-https://plugins.usekofre.com/v1/index.json}
+  PLUGINS_RUNNER_URL: ${PLUGINS_RUNNER_URL:-}
+  PLUGINS_RUNNER_TOKEN: ${PLUGINS_RUNNER_TOKEN:-}
+  TRUSTED_PROXY_HOPS: "1"
+  TRUSTED_PROXY_NETWORKS: ${TRUSTED_PROXY_NETWORKS:-127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+  REDIS_URL: redis://redis:6379/0
+  BANK_SYNC_MIN_INTERVAL_HOURS: ${BANK_SYNC_MIN_INTERVAL_HOURS:-4}
+  STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+  STORAGE_LOCAL_PATH: /app/data/attachments
+  STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-}
+  STORAGE_S3_REGION: ${STORAGE_S3_REGION:-}
+  STORAGE_S3_ENDPOINT_URL: ${STORAGE_S3_ENDPOINT_URL:-}
+  STORAGE_S3_ALLOW_INSECURE_HTTP: ${STORAGE_S3_ALLOW_INSECURE_HTTP:-false}
+  STORAGE_S3_ADDRESSING_STYLE: ${STORAGE_S3_ADDRESSING_STYLE:-auto}
+  STORAGE_S3_ACCESS_KEY: ${STORAGE_S3_ACCESS_KEY:-}
+  STORAGE_S3_SECRET_KEY: ${STORAGE_S3_SECRET_KEY:-}
+  STORAGE_S3_SESSION_TOKEN: ${STORAGE_S3_SESSION_TOKEN:-}
+  AGENTS_KNOWLEDGE_STORAGE_PATH: /app/data/agent_knowledge
+  AGENTS_ENABLED: ${AGENTS_ENABLED:-false}
+  AGENTS_BUILTIN_MCP_URL: ${AGENTS_BUILTIN_MCP_URL:-http://mcp-server:8765/mcp}
+  AGENTS_EXTRA_MCP_SERVERS: ${AGENTS_EXTRA_MCP_SERVERS:-}
+  AGENTS_CHAT_RATE_LIMIT_PER_MINUTE: ${AGENTS_CHAT_RATE_LIMIT_PER_MINUTE:-30}
+  AGENTS_MCP_JWT_SECRET: ${AGENTS_MCP_JWT_SECRET:-}
+  AGENTS_MCP_EXTERNAL_TTL_DAYS: ${AGENTS_MCP_EXTERNAL_TTL_DAYS:-90}
+  AGENTS_MCP_ALLOWED_ORIGINS: ${AGENTS_MCP_ALLOWED_ORIGINS:-}
+  AGENTS_DEFAULT_PROVIDER: ${AGENTS_DEFAULT_PROVIDER:-ollama}
+  AGENTS_DEFAULT_MODEL: ${AGENTS_DEFAULT_MODEL:-}
+  AGENTS_OLLAMA_BASE_URL: ${AGENTS_OLLAMA_BASE_URL:-http://ollama:11434}
+  AGENTS_OPENAI_API_KEY: ${AGENTS_OPENAI_API_KEY:-}
+  AGENTS_ANTHROPIC_API_KEY: ${AGENTS_ANTHROPIC_API_KEY:-}
+  AGENTS_OPENAI_COMPAT_BASE_URL: ${AGENTS_OPENAI_COMPAT_BASE_URL:-}
+  AGENTS_OPENAI_COMPAT_API_KEY: ${AGENTS_OPENAI_COMPAT_API_KEY:-}
+  AGENTS_EMBEDDING_PROVIDER: ${AGENTS_EMBEDDING_PROVIDER:-native}
+  AGENTS_EMBEDDING_MODEL: ${AGENTS_EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+  EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+  EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  RESEND_API_URL: ${RESEND_API_URL:-https://api.resend.com}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
+  PASSWORD_RESET_TOKEN_MINUTES: ${PASSWORD_RESET_TOKEN_MINUTES:-60}
+  FIRST_ACCESS_TOKEN_MINUTES: ${FIRST_ACCESS_TOKEN_MINUTES:-4320}
+
+x-backend-base: &backend-base
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  working_dir: /app
+  environment: *backend-env
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  entrypoint: ["sh", "-c", 'alembic current --check-heads && exec "$$@"', "sh"]
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+  volumes:
+    - ./secrets:/app/secrets:ro
+    - attachments:/app/data/attachments
+    - ./data/backups:/app/data/backups
+    - agent_knowledge:/app/data/agent_knowledge
+    - agent_embedding_models:/app/data/embedding_models
+  networks: [default, plugins]
+  restart: unless-stopped
+
+services:
+  redis:
+    image: docker.io/library/redis:8-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  db:
+    image: ${DB_IMAGE:-docker.io/pgvector/pgvector:pg16}
+    restart: unless-stopped
+    command: ["postgres", "-c", "jit=${DB_JIT:-off}"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: kofre
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  migrate:
+    <<: *backend-base
+    restart: "no"
+    entrypoint: ["alembic"]
+    command: upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  backend:
+    <<: *backend-base
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 5s
+      timeout: 6s
+      start_period: 30s
+      retries: 12
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-1}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:3000:8080"
+    environment:
+      BACKEND_URL: http://backend:8000
+      FRONTEND_URL: http://localhost:3000
+      NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-30m}
+    depends_on:
+      backend: { condition: service_healthy }
+    restart: unless-stopped
+
+  celery-worker:
+    <<: *backend-base
+    command: celery -A app.worker worker --loglevel=info --concurrency=2
+
+  celery-beat:
+    <<: *backend-base
+    command: celery -A app.worker beat --loglevel=info
+
+  mcp-server:
+    <<: *backend-base
+    profiles: [agents]
+    command: uvicorn mcp_server.main:app --host 0.0.0.0 --port 8765
+    ports:
+      - "${AGENTS_MCP_EXTERNAL_HOST_PORT:-127.0.0.1:8765}:8765"
+
+networks:
+  default: {}
+  plugins:
+    internal: true
+
+volumes:
+  plugins:
+  pgdata:
+  attachments:
+  agent_knowledge:
+  agent_embedding_models:

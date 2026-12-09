@@ -5,7 +5,7 @@
 secrets/
 
 # Runtime / local data
-data/
+/data/
 
 # OS & editor files
 .DS_Store

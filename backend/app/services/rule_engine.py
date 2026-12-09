@@ -323,3 +323,18 @@ def apply_rule_actions(
             tx.is_ignored = True
 
     return category_already_set
+
+
+def extract_link_transfer_account_id(actions: list[dict]) -> uuid.UUID | None:
+    """Return the first valid destination account UUID from a `link_transfer` action."""
+    for action in actions or []:
+        if not isinstance(action, dict) or action.get("op") != "link_transfer":
+            continue
+        value = action.get("value")
+        if value is None:
+            continue
+        try:
+            return uuid.UUID(str(value))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return None

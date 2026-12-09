@@ -1,17 +1,29 @@
 # backend/app/services/rule_service.py
 import uuid
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
-from app.models.rule import Rule
+from app.core.money import bounded_conversion
+from app.models.account import Account
 from app.models.category import Category
+from app.models.mortgage_payment_allocation import (
+    MORTGAGE_PRINCIPAL_SOURCE,
+    MortgagePaymentAllocation,
+)
 from app.models.payee import Payee
-from app.models.transaction import Transaction, provider_category_text
+from app.models.reimbursement_allocation import ReimbursementAllocation
+from app.models.rule import Rule
+from app.models.transaction import (
+    SETTLED_TRANSACTION_SOURCES,
+    Transaction,
+    provider_category_text,
+)
 
 from app.schemas.rule import (
     RuleCreate,
@@ -29,10 +41,16 @@ from app.services.category_defaults import (
     name_variants,
 )
 from app.services.category_service import get_assignable_category_ids
+from app.services.credit_card_service import apply_effective_date
+from app.services.fx_rate_service import (
+    convert as fx_convert,
+    stamp_primary_amount,
+)
 from app.services.rule_engine import (
     apply_rule_actions,
     compile_rule_regex,
     evaluate_conditions,
+    extract_link_transfer_account_id,
 )
 
 
@@ -54,7 +72,12 @@ _ALLOWED_CONDITION_OPS = {
     "ends_with", "regex", "gt", "gte", "lt", "lte",
 }
 _ALLOWED_ACTION_OPS = {
-    "set_category", "set_payee", "set_description", "append_notes", "ignore",
+    "set_category",
+    "set_payee",
+    "set_description",
+    "append_notes",
+    "ignore",
+    "link_transfer",
 }
 # The provider category is free text, so a numeric comparison would read the
 # label as 0 and match every row, including those without provider data.
@@ -157,6 +180,22 @@ async def validate_rule_definition(
                 raise ValueError("Description cannot be blank")
             if len(value.strip()) > 500:
                 raise ValueError("Description cannot exceed 500 characters")
+        elif op == "link_transfer":
+            try:
+                account_id = uuid.UUID(str(value))
+            except (TypeError, ValueError):
+                raise ValueError("Account not found")
+            account_result = await session.execute(
+                select(Account.id, Account.connection_id).where(
+                    Account.id == account_id,
+                    Account.workspace_id == workspace_id,
+                )
+            )
+            account_row = account_result.one_or_none()
+            if account_row is None:
+                raise ValueError("Account not found")
+            if account_row.connection_id is not None:
+                raise ValueError("Transfer target account must be a manual account")
 
 
 # ─── Universal rules (work for any language/country) ───
@@ -464,15 +503,25 @@ async def list_provider_categories(
 async def export_rules(session: AsyncSession, workspace_id: uuid.UUID) -> RuleExportPayload:
     """Return a portable JSON export of rules for a workspace.
 
-    Category actions are serialized by category name rather than UUID so the
-    file can be imported into another instance/workspace that has equivalent
-    category names but different database IDs.
+    Category and manual transfer-account actions are serialized by name rather
+    than UUID so the file can be imported into another instance/workspace that
+    has equivalent names but different database IDs.
     """
     rules = await get_rules(session, workspace_id)
     category_result = await session.execute(
         select(Category).where(Category.workspace_id == workspace_id)
     )
     category_names = {str(cat.id): cat.name for cat in category_result.scalars().all()}
+    account_result = await session.execute(
+        select(Account).where(
+            Account.workspace_id == workspace_id,
+            Account.connection_id.is_(None),
+        )
+    )
+    manual_account_names = {
+        str(acc.id): (acc.display_name or acc.name)
+        for acc in account_result.scalars().all()
+    }
 
     exported_rules = []
     for rule in rules:
@@ -483,6 +532,11 @@ async def export_rules(session: AsyncSession, workspace_id: uuid.UUID) -> RuleEx
                 if not category_name:
                     continue
                 actions.append({**action, "value": category_name})
+            elif action.get("op") == "link_transfer":
+                account_name = manual_account_names.get(str(action.get("value")))
+                if not account_name:
+                    continue
+                actions.append({**action, "value": account_name})
             else:
                 actions.append(action)
         exported_rules.append({
@@ -506,8 +560,8 @@ async def import_rules(
     """Import a portable rules payload into a workspace.
 
     Existing rules are only replaced when the caller explicitly passes
-    `overwrite=True`. Rules whose `set_category` target cannot be matched by
-    category name are skipped.
+    `overwrite=True`. Rules whose `set_category` or `link_transfer` target
+    cannot be matched are skipped.
     """
     existing = await get_rules(session, workspace_id)
     if existing and not overwrite:
@@ -517,6 +571,20 @@ async def import_rules(
         select(Category).where(Category.workspace_id == workspace_id)
     )
     categories_by_name = {cat.name: str(cat.id) for cat in category_result.scalars().all()}
+
+    account_result = await session.execute(
+        select(Account).where(
+            Account.workspace_id == workspace_id,
+            Account.connection_id.is_(None),
+        )
+    )
+    manual_accounts = list(account_result.scalars().all())
+    manual_accounts_by_id = {str(acc.id): str(acc.id) for acc in manual_accounts}
+    manual_accounts_by_name: dict[str, str] = {}
+    for acc in manual_accounts:
+        manual_accounts_by_name[acc.name] = str(acc.id)
+        if acc.display_name:
+            manual_accounts_by_name[acc.display_name] = str(acc.id)
 
     imported = 0
     skipped = 0
@@ -538,6 +606,20 @@ async def import_rules(
                     missing_required_reference = True
                     break
                 action_data["value"] = category_id
+            elif action_data["op"] == "link_transfer":
+                raw_val = str(action_data["value"] or "")
+                account_id = manual_accounts_by_name.get(raw_val)
+                if not account_id:
+                    try:
+                        parsed_id = str(uuid.UUID(raw_val))
+                    except (TypeError, ValueError):
+                        parsed_id = None
+                    if parsed_id:
+                        account_id = manual_accounts_by_id.get(parsed_id)
+                if not account_id:
+                    missing_required_reference = True
+                    break
+                action_data["value"] = account_id
             resolved_actions.append(action_data)
         if missing_required_reference:
             skipped += 1
@@ -715,6 +797,7 @@ def _rule_preview(transaction: Transaction, *, include_raw_data: bool = True) ->
         payee_id=transaction.payee_id,
         notes=transaction.notes,
         is_ignored=transaction.is_ignored,
+        has_category_lines=bool(transaction.has_category_lines),
         transfer_pair_id=transaction.transfer_pair_id,
         raw_data=transaction.raw_data if include_raw_data else None,
     )
@@ -754,6 +837,7 @@ async def preview_rules_for_transaction(
         skip_description=skip_description,
         skip_payee=skip_payee,
         workspace_rules=workspace_rules,
+        allow_transfer_creation=False,
     )
     return preview
 
@@ -826,12 +910,14 @@ async def apply_rules_to_settled_transaction(
             "has_category_lines",
             "payee_id",
             "is_ignored",
+            "transfer_pair_id",
+            "is_paid",
         ],
         with_for_update=True,
     )
     if transaction.is_ignored:
         return
-    preview = await preview_rules_for_transaction(
+    await apply_rules_to_transaction(
         session,
         user_id,
         transaction,
@@ -841,15 +927,8 @@ async def apply_rules_to_settled_transaction(
             transaction.payee_id is not None
             and transaction.payee_id != synced_payee_id
         ),
+        allow_transfer_creation=True,
     )
-    transaction.category_id = preview.category_id
-    transaction.payee_id = preview.payee_id
-    transaction.description = preview.description
-    transaction.original_description = preview.original_description
-    transaction.description_is_rule_managed = preview.description_is_rule_managed
-    # The preview started from the row's notes, so its notes keep the user's.
-    transaction.notes = preview.notes
-    transaction.is_ignored = preview.is_ignored
 
 
 def rule_payee_ids(rules: Iterable[Rule]) -> set[uuid.UUID]:
@@ -882,19 +961,190 @@ async def get_existing_rule_payee_ids(
     return set(result.scalars().all())
 
 
+_TRANSFER_INELIGIBLE_SOURCES = frozenset({
+    "opening_balance",
+    "transfer",
+    "recurring",
+    MORTGAGE_PRINCIPAL_SOURCE,
+})
+
+
+def rule_transfer_account_ids(rules: Iterable[Rule]) -> set[uuid.UUID]:
+    """Ids of the destination accounts the rules' `link_transfer` actions name."""
+    account_ids: set[uuid.UUID] = set()
+    for rule in rules:
+        account_id = extract_link_transfer_account_id(rule.actions or [])
+        if account_id is not None:
+            account_ids.add(account_id)
+    return account_ids
+
+
+async def _get_open_manual_transfer_accounts(
+    session: AsyncSession,
+    workspace_id: uuid.UUID | None,
+    account_ids: Collection[uuid.UUID],
+) -> dict[uuid.UUID, Account]:
+    """Load open manual accounts referenced by `link_transfer` actions.
+
+    Returns an empty dict without hitting the database when no rule uses
+    `link_transfer`.
+    """
+    if workspace_id is None or not account_ids:
+        return {}
+    result = await session.execute(
+        select(Account).where(
+            Account.workspace_id == workspace_id,
+            Account.id.in_(account_ids),
+            Account.connection_id.is_(None),
+            Account.is_closed == False,
+        )
+    )
+    return {account.id: account for account in result.scalars().all()}
+
+
+async def _get_transfer_blocked_transaction_ids(
+    session: AsyncSession,
+    workspace_id: uuid.UUID | None,
+    transactions: Iterable[Transaction],
+) -> set[uuid.UUID]:
+    """Transaction IDs blocked from becoming transfers by mortgage or reimbursement links."""
+    tx_ids = [tx.id for tx in transactions if getattr(tx, "id", None) is not None]
+    if workspace_id is None or not tx_ids:
+        return set()
+    mortgage_result = await session.execute(
+        select(MortgagePaymentAllocation.payment_transaction_id).where(
+            MortgagePaymentAllocation.workspace_id == workspace_id,
+            MortgagePaymentAllocation.payment_transaction_id.in_(tx_ids),
+        )
+    )
+    reimbursement_result = await session.execute(
+        select(
+            ReimbursementAllocation.anchor_id,
+            ReimbursementAllocation.counterpart_id,
+        ).where(
+            ReimbursementAllocation.workspace_id == workspace_id,
+            or_(
+                ReimbursementAllocation.anchor_id.in_(tx_ids),
+                ReimbursementAllocation.counterpart_id.in_(tx_ids),
+            ),
+        )
+    )
+    blocked: set[uuid.UUID] = set(mortgage_result.scalars().all())
+    for anchor_id, counterpart_id in reimbursement_result.all():
+        blocked.add(anchor_id)
+        blocked.add(counterpart_id)
+    return blocked
+
+
+def _can_link_transfer(
+    tx: Transaction,
+    target_account: Account | None,
+    *,
+    ignored_category_ids: Collection[uuid.UUID] = (),
+    blocked_transaction_ids: Collection[uuid.UUID] = (),
+    transaction_id: uuid.UUID | None = None,
+) -> bool:
+    """Return True if `tx` can safely be linked as a transfer to `target_account`."""
+    if target_account is None:
+        return False
+    if target_account.connection_id is not None or target_account.is_closed:
+        return False
+    if tx.transfer_pair_id is not None:
+        return False
+    if tx.account_id == target_account.id:
+        return False
+    if tx.source in _TRANSFER_INELIGIBLE_SOURCES:
+        return False
+    if tx.is_ignored or tx.has_category_lines:
+        return False
+    if tx.category_id is not None and tx.category_id in ignored_category_ids:
+        return False
+    resolved_tx_id = transaction_id if transaction_id is not None else getattr(tx, "id", None)
+    if resolved_tx_id is not None and resolved_tx_id in blocked_transaction_ids:
+        return False
+    return True
+
+
+async def _link_rule_transfer_counterpart(
+    session: AsyncSession,
+    anchor: Transaction,
+    target_account: Account,
+) -> Transaction:
+    """Create and link a manual-account transfer counterpart without committing.
+
+    Mirrors `transaction_service.create_transfer_counterpart` so rule-linked
+    transfers behave identically (opposite direction, cross-currency conversion,
+    effective date, primary amount stamping, and mirrored description/notes/paid).
+    """
+    opposing_type = "credit" if anchor.type == "debit" else "debit"
+
+    if anchor.currency != target_account.currency:
+        converted, _ = await fx_convert(
+            session,
+            Decimal(str(anchor.amount)),
+            anchor.currency,
+            target_account.currency,
+            anchor.date,
+        )
+        counterpart_amount = bounded_conversion(converted, "amount")
+    else:
+        counterpart_amount = anchor.amount
+
+    transfer_pair_id = uuid.uuid4()
+    anchor_is_paid = (
+        bool(anchor.is_paid)
+        if anchor.is_paid is not None
+        else anchor.source in SETTLED_TRANSACTION_SOURCES
+    )
+
+    counterpart_tx = Transaction(
+        user_id=anchor.user_id,
+        workspace_id=anchor.workspace_id,
+        account_id=target_account.id,
+        description=anchor.description,
+        amount=counterpart_amount,
+        currency=target_account.currency,
+        date=anchor.date,
+        type=opposing_type,
+        source="transfer",
+        notes=anchor.notes,
+        transfer_pair_id=transfer_pair_id,
+        is_paid=anchor_is_paid,
+    )
+    apply_effective_date(counterpart_tx, target_account)
+    session.add(counterpart_tx)
+
+    anchor.transfer_pair_id = transfer_pair_id
+
+    await session.flush()
+    await stamp_primary_amount(session, anchor.user_id, counterpart_tx)
+
+    if anchor.currency != target_account.currency and anchor.amount_primary is not None:
+        counterpart_tx.amount_primary = anchor.amount_primary
+        if counterpart_tx.amount and Decimal(str(counterpart_tx.amount)):
+            counterpart_tx.fx_rate_used = Decimal(str(anchor.amount_primary)) / Decimal(
+                str(counterpart_tx.amount)
+            )
+
+    return counterpart_tx
+
+
 async def get_transfer_unsafe_category_ids(
     session: AsyncSession,
     workspace_id: uuid.UUID | None,
     transactions: Iterable[Transaction],
+    *,
+    force: bool = False,
 ) -> set[uuid.UUID]:
     """Ignored categories a rule must not put a transfer leg in.
 
     An ignored category drops the row from its account's balance, so filing
     only one leg there unbalances the transfer. Empty when none of
-    `transactions` is a transfer leg, which spares the query on the common path.
+    `transactions` is a transfer leg and `force` is False, which spares the
+    query on the common path.
     """
-    if workspace_id is None or not any(
-        tx.transfer_pair_id is not None for tx in transactions
+    if workspace_id is None or (
+        not force and not any(tx.transfer_pair_id is not None for tx in transactions)
     ):
         return set()
     result = await session.execute(
@@ -919,6 +1169,7 @@ class WorkspaceRules:
     rules: tuple[Rule, ...]
     existing_payee_ids: frozenset[uuid.UUID]
     assignable_category_ids: frozenset[uuid.UUID]
+    transfer_accounts: dict[uuid.UUID, Account] = field(default_factory=dict)
 
 
 async def load_workspace_rules(
@@ -938,6 +1189,9 @@ async def load_workspace_rules(
         assignable_category_ids=frozenset(
             await get_assignable_category_ids(session, workspace_id)
         ),
+        transfer_accounts=await _get_open_manual_transfer_accounts(
+            session, workspace_id, rule_transfer_account_ids(rules)
+        ),
     )
 
 
@@ -948,6 +1202,7 @@ async def apply_rules_to_transaction(
     skip_description: bool = False,
     skip_payee: bool = False,
     workspace_rules: WorkspaceRules | None = None,
+    allow_transfer_creation: bool = True,
 ) -> None:
     """Apply all active rules to a transaction, modifying it in-place. Commits nothing.
 
@@ -964,6 +1219,7 @@ async def apply_rules_to_transaction(
         rules = workspace_rules.rules
         existing_payees = workspace_rules.existing_payee_ids
         assignable_categories = workspace_rules.assignable_category_ids
+        transfer_accounts = workspace_rules.transfer_accounts
     else:
         rule_filter = Rule.user_id == user_id
         if workspace_id is not None:
@@ -982,6 +1238,13 @@ async def apply_rules_to_transaction(
             if workspace_id is not None
             else None
         )
+        transfer_accounts = (
+            await _get_open_manual_transfer_accounts(
+                session, workspace_id, rule_transfer_account_ids(rules)
+            )
+            if allow_transfer_creation
+            else {}
+        )
 
     # A row split across categories is categorized: its lines hold the
     # categories and its own category_id stays null.
@@ -991,9 +1254,13 @@ async def apply_rules_to_transaction(
         or skip_category_rules
     )
     transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
-        session, getattr(transaction, "workspace_id", None), [transaction]
+        session,
+        getattr(transaction, "workspace_id", None),
+        [transaction],
+        force=allow_transfer_creation and bool(transfer_accounts),
     )
 
+    pending_transfer_account_ids: list[uuid.UUID] = []
     for rule in rules:
         conditions = rule.conditions or []
         actions = rule.actions or []
@@ -1008,6 +1275,34 @@ async def apply_rules_to_transaction(
                 existing_payee_ids=existing_payees,
                 ignored_category_ids=transfer_unsafe_categories,
             )
+            target_account_id = extract_link_transfer_account_id(actions)
+            if (
+                target_account_id is not None
+                and target_account_id not in pending_transfer_account_ids
+            ):
+                pending_transfer_account_ids.append(target_account_id)
+
+    if allow_transfer_creation and pending_transfer_account_ids:
+        candidate_accounts = [
+            acc
+            for acc_id in pending_transfer_account_ids
+            if (acc := transfer_accounts.get(acc_id)) is not None
+        ]
+        if candidate_accounts:
+            blocked_ids = await _get_transfer_blocked_transaction_ids(
+                session, workspace_id, [transaction]
+            )
+            for target_account in candidate_accounts:
+                if _can_link_transfer(
+                    transaction,
+                    target_account,
+                    ignored_category_ids=transfer_unsafe_categories,
+                    blocked_transaction_ids=blocked_ids,
+                ):
+                    await _link_rule_transfer_counterpart(
+                        session, transaction, target_account
+                    )
+                    break
 
 
 def _rule_effect_state(tx: Transaction) -> tuple:
@@ -1024,6 +1319,7 @@ def _rule_effect_state(tx: Transaction) -> tuple:
         tx.description_is_rule_managed,
         tx.notes,
         tx.is_ignored,
+        tx.transfer_pair_id,
     )
 
 
@@ -1095,11 +1391,33 @@ async def preview_rule(
         action if isinstance(action, dict) else action.model_dump() for action in actions or []
     ]
 
+    target_transfer_account_id = extract_link_transfer_account_id(action_dicts)
+    transfer_accounts = (
+        await _get_open_manual_transfer_accounts(
+            session, workspace_id, {target_transfer_account_id}
+        )
+        if target_transfer_account_id is not None
+        else {}
+    )
+    target_transfer_account = (
+        transfer_accounts.get(target_transfer_account_id)
+        if target_transfer_account_id is not None
+        else None
+    )
+
     # The save path skips `set_category` at an unavailable target, so a preview that
     # did not would promise a move that saving never makes.
     assignable_categories = await get_assignable_category_ids(session, workspace_id)
     transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
-        session, workspace_id, transactions
+        session,
+        workspace_id,
+        transactions,
+        force=target_transfer_account is not None,
+    )
+    blocked_tx_ids = (
+        await _get_transfer_blocked_transaction_ids(session, workspace_id, transactions)
+        if target_transfer_account is not None
+        else set()
     )
 
     matched = 0
@@ -1120,6 +1438,8 @@ async def preview_rule(
         # An untouched copy when nothing is applied, so `new_category_*` below
         # simply mirrors what the transaction already has.
         draft = _rule_preview(tx, include_raw_data=needs_raw_data)
+        new_transfer_account_id: uuid.UUID | None = None
+        new_transfer_account_name: str | None = None
         will_change = False
         if will_apply:
             before = _rule_effect_state(draft)
@@ -1133,7 +1453,22 @@ async def preview_rule(
                 assignable_category_ids=assignable_categories,
                 ignored_category_ids=transfer_unsafe_categories,
             )
-            will_change = _rule_effect_state(draft) != before
+            will_link_transfer = (
+                target_transfer_account is not None
+                and _can_link_transfer(
+                    draft,
+                    target_transfer_account,
+                    ignored_category_ids=transfer_unsafe_categories,
+                    blocked_transaction_ids=blocked_tx_ids,
+                    transaction_id=tx.id,
+                )
+            )
+            if will_link_transfer and target_transfer_account is not None:
+                new_transfer_account_id = target_transfer_account.id
+                new_transfer_account_name = (
+                    target_transfer_account.display_name or target_transfer_account.name
+                )
+            will_change = _rule_effect_state(draft) != before or will_link_transfer
             if will_change:
                 changed += 1
         # `matched` has just counted this row, so `matched - 1` is its index
@@ -1144,7 +1479,7 @@ async def preview_rule(
                     id=tx.id,
                     date=tx.date,
                     description=tx.description,
-                    amount=tx.amount,
+                    amount=float(tx.amount),
                     currency=tx.currency,
                     type=tx.type,
                     current_category_id=tx.category_id,
@@ -1152,6 +1487,8 @@ async def preview_rule(
                     current_has_category_lines=bool(tx.has_category_lines),
                     new_category_id=draft.category_id,
                     new_category_name=category_names.get(draft.category_id),
+                    new_transfer_account_id=new_transfer_account_id,
+                    new_transfer_account_name=new_transfer_account_name,
                     will_change=will_change,
                 )
             )
@@ -1197,9 +1534,31 @@ async def apply_single_rule(
 
     assignable_categories = await get_assignable_category_ids(session, workspace_id)
     existing_payees = await get_existing_rule_payee_ids(session, [rule])
-    transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
-        session, workspace_id, transactions
+    target_transfer_account_id = extract_link_transfer_account_id(actions)
+    transfer_accounts = (
+        await _get_open_manual_transfer_accounts(
+            session, workspace_id, {target_transfer_account_id}
+        )
+        if target_transfer_account_id is not None
+        else {}
     )
+    target_transfer_account = (
+        transfer_accounts.get(target_transfer_account_id)
+        if target_transfer_account_id is not None
+        else None
+    )
+    transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
+        session,
+        workspace_id,
+        transactions,
+        force=target_transfer_account is not None,
+    )
+    blocked_tx_ids = (
+        await _get_transfer_blocked_transaction_ids(session, workspace_id, transactions)
+        if target_transfer_account is not None
+        else set()
+    )
+
     count = 0
     for tx in transactions:
         matches = evaluate_conditions(rule.conditions_op, conditions, tx)
@@ -1212,15 +1571,7 @@ async def apply_single_rule(
         if not matches:
             continue
 
-        before = (
-            tx.category_id,
-            tx.payee_id,
-            tx.description,
-            tx.original_description,
-            tx.description_is_rule_managed,
-            tx.notes,
-            tx.is_ignored,
-        )
+        before = _rule_effect_state(tx)
         apply_rule_actions(
             actions,
             tx,
@@ -1232,15 +1583,16 @@ async def apply_single_rule(
             existing_payee_ids=existing_payees,
             ignored_category_ids=transfer_unsafe_categories,
         )
-        after = (
-            tx.category_id,
-            tx.payee_id,
-            tx.description,
-            tx.original_description,
-            tx.description_is_rule_managed,
-            tx.notes,
-            tx.is_ignored,
-        )
+        if target_transfer_account is not None and _can_link_transfer(
+            tx,
+            target_transfer_account,
+            ignored_category_ids=transfer_unsafe_categories,
+            blocked_transaction_ids=blocked_tx_ids,
+        ):
+            await _link_rule_transfer_counterpart(
+                session, tx, target_transfer_account
+            )
+        after = _rule_effect_state(tx)
         if before != after:
             count += 1
 
@@ -1267,21 +1619,21 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
 
     assignable_categories = await get_assignable_category_ids(session, workspace_id)
     existing_payees = await get_existing_rule_payee_ids(session, rules)
+    transfer_accounts = await _get_open_manual_transfer_accounts(
+        session, workspace_id, rule_transfer_account_ids(rules)
+    )
     transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
-        session, workspace_id, transactions
+        session, workspace_id, transactions, force=bool(transfer_accounts)
+    )
+    blocked_tx_ids = (
+        await _get_transfer_blocked_transaction_ids(session, workspace_id, transactions)
+        if transfer_accounts
+        else set()
     )
     count = 0
     for tx in transactions:
         preserve_manual_description = _has_manual_description(tx)
-        before = (
-            tx.category_id,
-            tx.payee_id,
-            tx.description,
-            tx.original_description,
-            tx.description_is_rule_managed,
-            tx.notes,
-            tx.is_ignored,
-        )
+        before = _rule_effect_state(tx)
         if tx.description_is_rule_managed:
             if tx.original_description is not None:
                 tx.description = tx.original_description
@@ -1289,6 +1641,7 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
         matched = False
         # A split row keeps its lines through a re-apply.
         category_set = tx.has_category_lines
+        pending_transfer_account_ids: list[uuid.UUID] = []
         for rule in rules:
             conditions = rule.conditions or []
             actions = rule.actions or []
@@ -1307,16 +1660,25 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
                     existing_payee_ids=existing_payees,
                     ignored_category_ids=transfer_unsafe_categories,
                 )
+                target_account_id = extract_link_transfer_account_id(actions)
+                if (
+                    target_account_id is not None
+                    and target_account_id not in pending_transfer_account_ids
+                ):
+                    pending_transfer_account_ids.append(target_account_id)
 
-        after = (
-            tx.category_id,
-            tx.payee_id,
-            tx.description,
-            tx.original_description,
-            tx.description_is_rule_managed,
-            tx.notes,
-            tx.is_ignored,
-        )
+        for target_account_id in pending_transfer_account_ids:
+            target_account = transfer_accounts.get(target_account_id)
+            if target_account is not None and _can_link_transfer(
+                tx,
+                target_account,
+                ignored_category_ids=transfer_unsafe_categories,
+                blocked_transaction_ids=blocked_tx_ids,
+            ):
+                await _link_rule_transfer_counterpart(session, tx, target_account)
+                break
+
+        after = _rule_effect_state(tx)
         if matched or before != after:
             count += 1
 

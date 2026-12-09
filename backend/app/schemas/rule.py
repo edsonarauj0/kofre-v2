@@ -60,8 +60,8 @@ RuleConditionNode = Union[RuleConditionGroup, RuleCondition]
 
 
 class RuleAction(BaseModel):
-    op: str      # set_category, set_payee, set_description, append_notes, ignore
-    value: Any   # entity UUID or text depending on action
+    op: str      # set_category, set_payee, set_description, append_notes, ignore, link_transfer
+    value: Any   # entity UUID or text depending on action (for link_transfer: destination manual account UUID)
 
 
 class RuleCreate(BaseModel):
@@ -174,6 +174,8 @@ class RulePreviewItem(BaseModel):
     current_has_category_lines: bool = False
     new_category_id: Optional[uuid.UUID] = None
     new_category_name: Optional[str] = None
+    new_transfer_account_id: Optional[uuid.UUID] = None
+    new_transfer_account_name: Optional[str] = None
     # False when the rule matches but leaves the transaction as it is — most
     # often because it already has a category and the draft does not overwrite.
     will_change: bool
