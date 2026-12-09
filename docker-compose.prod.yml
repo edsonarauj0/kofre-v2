@@ -162,7 +162,7 @@ x-backend-env: &backend-env
   FIRST_ACCESS_TOKEN_MINUTES: ${FIRST_ACCESS_TOKEN_MINUTES:-4320}
 
 x-backend-base: &backend-base
-  image: ghcr.io/kofre-finance/kofre-backend:latest
+  image: ${BACKEND_IMAGE:-ghcr.io/edsonarauj0/kofre-v2-backend:latest}
   # Some podman-compose setups start containers in / instead of the image's
   # WORKDIR, and migrate then can't find alembic.ini.
   working_dir: /app
@@ -261,12 +261,12 @@ services:
       - "${BACKEND_BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
 
   frontend:
-    image: ghcr.io/kofre-finance/kofre-frontend:latest
+    image: ${FRONTEND_IMAGE:-ghcr.io/edsonarauj0/kofre-v2-frontend:latest}
     ports:
       - "${FRONTEND_PORT:-3000}:8080"
     environment:
       BACKEND_URL: http://backend:8000
-      FRONTEND_URL: http://localhost:3000
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-30m}
     depends_on:
       backend: { condition: service_healthy }
@@ -337,7 +337,7 @@ services:
   # database, Redis or the internet; each plugin runs as its own user and
   # goes out only through plugins-egress, to the hosts it declared.
   plugins-runner:
-    image: ghcr.io/kofre-finance/kofre-backend:latest
+    image: ${BACKEND_IMAGE:-ghcr.io/edsonarauj0/kofre-v2-backend:latest}
     working_dir: /app
     profiles: [plugins]
     command: uvicorn --factory plugin_runner.main:create_app --host 0.0.0.0 --port 8090
@@ -366,7 +366,7 @@ services:
   # pass against the hosts it declared and refuses private addresses. TLS goes
   # through untouched (client certificates keep working).
   plugins-egress:
-    image: ghcr.io/kofre-finance/kofre-backend:latest
+    image: ${BACKEND_IMAGE:-ghcr.io/edsonarauj0/kofre-v2-backend:latest}
     working_dir: /app
     profiles: [plugins]
     command: python -m plugin_runner.egress
