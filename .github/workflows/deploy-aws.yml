@@ -120,8 +120,8 @@ jobs:
             trap '$DOCKER logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
             export BACKEND_IMAGE FRONTEND_IMAGE
-            $DOCKER compose -f docker-compose.prod.yml -f docker-compose.aws.yml pull
-            $DOCKER compose -f docker-compose.prod.yml -f docker-compose.aws.yml up -d --remove-orphans
+            $DOCKER compose -f docker-compose.prod.yml -f docker-compose.aws.yml --profile agents pull
+            $DOCKER compose -f docker-compose.prod.yml -f docker-compose.aws.yml --profile agents up -d --remove-orphans
 
             # Clean up dangling images so the 40 GB SSD does not fill up
             $DOCKER image prune -f

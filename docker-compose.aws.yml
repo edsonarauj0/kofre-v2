@@ -23,11 +23,25 @@ services:
       - "--save"
       - ""
 
+  migrate:
+    environment:
+      AGENTS_ENABLED: "true"
+
+  backend:
+    environment:
+      AGENTS_ENABLED: "true"
+
   celery-worker:
     command: celery -A app.worker worker -B --schedule=/tmp/celerybeat-schedule --loglevel=info --concurrency=1
+    environment:
+      AGENTS_ENABLED: "true"
 
   celery-beat:
     profiles: ["disabled"]
+
+  mcp-server:
+    environment:
+      AGENTS_ENABLED: "true"
 
   caddy:
     image: caddy:2-alpine
