@@ -5,7 +5,30 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 import ptBR from '@/locales/pt-BR.json'
 import en from '@/locales/en.json'
 
-// Keep the default and Brazilian Portuguese bundles available immediately;
+export type SupportedLang =
+  | 'pt-BR'
+  | 'pt-PT'
+  | 'en'
+  | 'es'
+  | 'pl'
+  | 'it'
+  | 'ru'
+  | 'uk'
+  | 'de'
+  | 'fr'
+  | 'nl'
+  | 'sk'
+  | 'hu'
+  | 'cs'
+  | 'el'
+  | 'hi'
+  | 'ja'
+  | 'he'
+  | 'zh-CN'
+
+export const DEFAULT_LANG: SupportedLang = 'pt-BR'
+
+// Keep the default (Brazilian Portuguese) and English bundles available immediately;
 // other languages are separate build assets loaded by i18next when selected.
 const localeLoaders = import.meta.glob<{ default: ResourceLanguage }>([
   '../locales/*.json', '!../locales/en.json', '!../locales/pt-BR.json',
@@ -17,6 +40,28 @@ function syncHtmlLang(lng: string) {
   // logical properties (ms-/me-/ps-/pe-/start-/end-), which follow `dir`.
   document.documentElement.dir = i18n.dir(lng)
 }
+
+// Clear a legacy English fallback cached by i18next before pt-BR became the
+// default, unless the user explicitly chose English or inherited it from their
+// account.
+function clearStaleEnglishFallbackCache() {
+  try {
+    if (typeof localStorage === 'undefined') return
+    const cached = localStorage.getItem('i18nextLng')
+    if (
+      cached &&
+      /^en(-|$)/i.test(cached) &&
+      !localStorage.getItem('language_chosen') &&
+      !localStorage.getItem('language_from_account')
+    ) {
+      localStorage.removeItem('i18nextLng')
+    }
+  } catch {
+    // Storage may be unavailable in restricted contexts; fall through normally.
+  }
+}
+
+clearStaleEnglishFallbackCache()
 
 export const i18nReady = i18n
   .use<BackendModule>({
@@ -43,17 +88,17 @@ export const i18nReady = i18n
     },
     partialBundledLanguages: true,
     initAsync: false,
-    fallbackLng: 'en',
-    // English is the default. Honour an explicit, persisted choice
+    fallbackLng: [DEFAULT_LANG, 'en'],
+    // Brazilian Portuguese is the default. Honour an explicit, persisted choice
     // (querystring/localStorage/cookie) but do NOT auto-pick the browser
-    // language — otherwise a pt-BR/es-* browser would override the English
-    // default before the user ever chooses.
+    // language — otherwise a non-Portuguese browser would override the
+    // Portuguese default before the user ever chooses.
     detection: {
       order: ['querystring', 'localStorage', 'cookie'],
       caches: ['localStorage'],
       // 'iw' is the pre-1989 code for Hebrew; normalize it and any Chinese
       // variant ('zh', 'zh-cn', 'zh-Hans', ...) so dynamic locale lookup hits
-      // the bundled file instead of silently falling back to English.
+      // the bundled file instead of silently falling back to the default.
       convertDetectedLanguage: (lng: string) => {
         if (/^iw(-|$)/i.test(lng)) return 'he'
         if (/^zh(-|$)/i.test(lng)) return 'zh-CN'
@@ -65,29 +110,8 @@ export const i18nReady = i18n
     },
   })
 
-syncHtmlLang(i18n.language || 'en')
+syncHtmlLang(i18n.language || DEFAULT_LANG)
 i18n.on('languageChanged', syncHtmlLang)
-
-export type SupportedLang =
-  | 'pt-BR'
-  | 'pt-PT'
-  | 'en'
-  | 'es'
-  | 'pl'
-  | 'it'
-  | 'ru'
-  | 'uk'
-  | 'de'
-  | 'fr'
-  | 'nl'
-  | 'sk'
-  | 'hu'
-  | 'cs'
-  | 'el'
-  | 'hi'
-  | 'ja'
-  | 'he'
-  | 'zh-CN'
 
 // Single source of truth for language pickers. When adding a locale, register
 // a locale JSON file and add one entry here; every picker stays in sync instead
@@ -127,6 +151,7 @@ export function resolveSupportedLang(lng?: string | null): SupportedLang {
   const tag = (lng ?? '').toLowerCase()
   if (tag.startsWith('pt-pt')) return 'pt-PT'
   if (tag.startsWith('pt')) return 'pt-BR'
+  if (tag.startsWith('en')) return 'en'
   if (tag.startsWith('es')) return 'es'
   if (tag.startsWith('pl')) return 'pl'
   if (tag.startsWith('it')) return 'it'
@@ -144,7 +169,7 @@ export function resolveSupportedLang(lng?: string | null): SupportedLang {
   // 'iw' is the pre-1989 code some browsers and Android versions still send.
   if (tag.startsWith('he') || tag.startsWith('iw')) return 'he'
   if (tag.startsWith('zh')) return 'zh-CN'
-  return 'en'
+  return DEFAULT_LANG
 }
 
 export default i18n

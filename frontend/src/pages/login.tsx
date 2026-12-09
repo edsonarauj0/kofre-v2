@@ -439,7 +439,7 @@ export default function LoginPage() {
                     setEmail(e.target.value)
                     setError('')
                   }}
-                  placeholder="you@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   autoComplete="username webauthn"
                   aria-describedby={error ? 'login-error' : undefined}
                   required

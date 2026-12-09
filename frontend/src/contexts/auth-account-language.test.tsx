@@ -46,29 +46,29 @@ async function signIn(me: User) {
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  await i18n.changeLanguage('pt-BR')
   localStorage.clear()
-  await i18n.changeLanguage('en')
 })
 
 afterEach(async () => {
+  await i18n.changeLanguage('pt-BR')
   localStorage.clear()
-  await i18n.changeLanguage('en')
 })
 
 describe('the account language after sign-in', () => {
   it('opens in the account language when the browser has no choice', async () => {
-    await signIn(user('pt-BR'))
-    await waitFor(() => expect(i18n.language).toBe('pt-BR'))
+    await signIn(user('en'))
+    await waitFor(() => expect(i18n.language).toBe('en'))
   })
 
   it('keeps a language picked in this browser', async () => {
     localStorage.setItem(LANGUAGE_CHOSEN_KEY, '1')
-    await signIn(user('pt-BR'))
-    expect(i18n.language).toBe('en')
+    await signIn(user('en'))
+    expect(i18n.language).toBe('pt-BR')
   })
 
   it('stays as it is for an account with no language', async () => {
     await signIn(user())
-    expect(i18n.language).toBe('en')
+    expect(i18n.language).toBe('pt-BR')
   })
 })

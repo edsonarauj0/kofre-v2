@@ -21,32 +21,32 @@ function storage(items: Record<string, string> = {}): Storage {
 }
 
 describe('accountLanguageToApply', () => {
-  it('applies the account language over the English fallback', () => {
-    expect(accountLanguageToApply('pt-BR', 'en', storage())).toBe('pt-BR')
-    // i18next caches its English fallback too: that is not a choice.
-    expect(accountLanguageToApply('pt-BR', 'en', storage({ i18nextLng: 'en' }))).toBe('pt-BR')
-    expect(accountLanguageToApply('zh', 'en', storage())).toBe('zh-CN')
+  it('applies the account language over the default fallback', () => {
+    expect(accountLanguageToApply('en', 'pt-BR', storage())).toBe('en')
+    // i18next caches its default fallback too: that is not a choice.
+    expect(accountLanguageToApply('en', 'pt-BR', storage({ i18nextLng: 'pt-BR' }))).toBe('en')
+    expect(accountLanguageToApply('zh', 'pt-BR', storage())).toBe('zh-CN')
   })
 
   it('keeps a language picked in this browser', () => {
-    const picked = storage({ [LANGUAGE_CHOSEN_KEY]: '1', i18nextLng: 'en' })
-    expect(accountLanguageToApply('pt-BR', 'en', picked)).toBeNull()
+    const picked = storage({ [LANGUAGE_CHOSEN_KEY]: '1', i18nextLng: 'pt-BR' })
+    expect(accountLanguageToApply('en', 'pt-BR', picked)).toBeNull()
     // Picked before picks were marked, or opened from a `?lng=` link.
-    expect(accountLanguageToApply('en', 'es', storage({ i18nextLng: 'es' }))).toBeNull()
+    expect(accountLanguageToApply('pt-BR', 'es', storage({ i18nextLng: 'es' }))).toBeNull()
   })
 
   it('follows the account again when this browser only took it from there', () => {
-    const fromAccount = storage({ [LANGUAGE_FROM_ACCOUNT_KEY]: 'pt-BR', i18nextLng: 'pt-BR' })
-    expect(accountLanguageToApply('es', 'pt-BR', fromAccount)).toBe('es')
+    const fromAccount = storage({ [LANGUAGE_FROM_ACCOUNT_KEY]: 'en', i18nextLng: 'en' })
+    expect(accountLanguageToApply('es', 'en', fromAccount)).toBe('es')
   })
 
   it('keeps a `?lng=` link opened after the account set the language', () => {
-    // The account set pt-BR here; a later `?lng=es` link cached es.
-    const linked = storage({ [LANGUAGE_FROM_ACCOUNT_KEY]: 'pt-BR', i18nextLng: 'es' })
-    expect(accountLanguageToApply('pt-BR', 'es', linked)).toBeNull()
-    // English from a link counts too once the account set something else.
-    const english = storage({ [LANGUAGE_FROM_ACCOUNT_KEY]: 'pt-BR', i18nextLng: 'en' })
-    expect(accountLanguageToApply('pt-BR', 'en', english)).toBeNull()
+    // The account set en here; a later `?lng=es` link cached es.
+    const linked = storage({ [LANGUAGE_FROM_ACCOUNT_KEY]: 'en', i18nextLng: 'es' })
+    expect(accountLanguageToApply('en', 'es', linked)).toBeNull()
+    // Default language from a link counts too once the account set something else.
+    const portuguese = storage({ [LANGUAGE_FROM_ACCOUNT_KEY]: 'en', i18nextLng: 'pt-BR' })
+    expect(accountLanguageToApply('en', 'pt-BR', portuguese)).toBeNull()
   })
 
   it('remembers which language came from the account', () => {
@@ -56,9 +56,9 @@ describe('accountLanguageToApply', () => {
   })
 
   it('does nothing without a language, or when it is already the current one', () => {
-    expect(accountLanguageToApply(undefined, 'en', storage())).toBeNull()
-    expect(accountLanguageToApply('', 'en', storage())).toBeNull()
-    expect(accountLanguageToApply(5, 'en', storage())).toBeNull()
+    expect(accountLanguageToApply(undefined, 'pt-BR', storage())).toBeNull()
+    expect(accountLanguageToApply('', 'pt-BR', storage())).toBeNull()
+    expect(accountLanguageToApply(5, 'pt-BR', storage())).toBeNull()
     expect(accountLanguageToApply('pt-BR', 'pt-BR', storage())).toBeNull()
   })
 })

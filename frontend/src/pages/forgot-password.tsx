@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
                     setEmail(e.target.value)
                     setError('')
                   }}
-                  placeholder="you@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   autoComplete="email"
                   required
                   autoFocus

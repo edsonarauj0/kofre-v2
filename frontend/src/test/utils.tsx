@@ -21,6 +21,13 @@ import i18n from '@/lib/i18n'
 import { SidebarStateProvider } from '@/contexts/sidebar-state-provider'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
+// The app defaults to pt-BR; keep the shared UI test harness on the English
+// bundle so existing component tests asserting against English copy stay stable.
+void i18n.changeLanguage('en')
+if (typeof localStorage !== 'undefined') {
+  localStorage.removeItem('i18nextLng')
+}
+
 /**
  * Retries and caching are useful in the app and only add flake in a test: a
  * failed query would be retried past the assertion, and a cached one would
