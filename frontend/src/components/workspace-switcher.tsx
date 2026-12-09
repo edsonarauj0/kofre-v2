@@ -37,7 +37,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  BookOpen,
   Check,
   ChevronsUpDown,
   Download,
@@ -324,13 +323,6 @@ export function WorkspaceSwitcher({
               >
                 <Download size={14} />
                 {t('update.menuItem')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => window.open(DOCS_URL, '_blank', 'noopener,noreferrer')}
-                className="flex items-center gap-2"
-              >
-                <BookOpen size={14} />
-                {t('nav.documentation')}
               </DropdownMenuItem>
             </>
           )}
