@@ -1,0 +1,12 @@
+# Environment & production secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# Runtime / local data
+data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

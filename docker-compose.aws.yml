@@ -1,0 +1,49 @@
+services:
+  db:
+    command:
+      - "postgres"
+      - "-c"
+      - "jit=off"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "work_mem=4MB"
+      - "-c"
+      - "maintenance_work_mem=32MB"
+      - "-c"
+      - "max_connections=40"
+
+  redis:
+    command:
+      - "redis-server"
+      - "--maxmemory"
+      - "64mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+      - "--save"
+      - ""
+
+  celery-worker:
+    command: celery -A app.worker worker -B --schedule=/tmp/celerybeat-schedule --loglevel=info --concurrency=1
+
+  celery-beat:
+    profiles: ["disabled"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      KOFRE_DOMAIN: ${KOFRE_DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend: { condition: service_started }
+
+volumes:
+  caddy_data:
+  caddy_config:
