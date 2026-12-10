@@ -67,6 +67,7 @@ jobs:
           push: true
           build-args: |
             VITE_APP_VERSION=${{ steps.meta.outputs.app_version }}
+            VITE_UPDATE_CHECK_ENABLED=false
           tags: |
             ghcr.io/${{ steps.meta.outputs.repo_lower }}-frontend:latest
             ghcr.io/${{ steps.meta.outputs.repo_lower }}-frontend:sha-${{ steps.meta.outputs.short_sha }}

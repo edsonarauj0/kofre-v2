@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" lang="pt-BR">
+  <title>Ícone do Kofre</title>
+  <desc>Cofre azul turquesa com cantos arredondados, porta branca, disco amarelo com indicador e fenda branca para moedas no topo.</desc>
+  <defs>
+    <linearGradient id="kofreTurquesa" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2EDFD3"/>
+      <stop offset="1" stop-color="#0E9CB0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="5" width="300" height="290" rx="56" fill="url(#kofreTurquesa)"/>
+  <rect x="110" y="27" width="80" height="12" rx="6" fill="#FFFFFF"/>
+  <rect x="36" y="59" width="228" height="194" rx="34" fill="#FFFFFF"/>
+  <circle cx="150" cy="161" r="56" fill="#F6C343"/>
+  <circle cx="150" cy="161" r="40" fill="none" stroke="#E0A800" stroke-width="4"/>
+  <line x1="150" y1="161" x2="150" y2="131" stroke="#0E9CB0" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="150" cy="161" r="8" fill="#0E9CB0"/>
+</svg>

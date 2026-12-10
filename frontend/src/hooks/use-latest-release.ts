@@ -5,6 +5,9 @@ import { useFeatureFlags } from '@/hooks/use-feature-flags'
 const LATEST_RELEASE_URL =
   'https://api.github.com/repos/kofre-finance/kofre/releases/latest'
 
+const RELEASE_CHECK_DISABLED =
+  import.meta.env.VITE_UPDATE_CHECK_ENABLED === 'false'
+
 const SIX_HOURS = 1000 * 60 * 60 * 6
 
 export type LatestRelease = {
@@ -33,7 +36,7 @@ export function useLatestRelease() {
   return useQuery<LatestRelease | null>({
     queryKey: ['latest-release', 'kofre-finance/kofre'],
     queryFn: fetchLatestRelease,
-    enabled: enabled && (isKnown || isError) && !managedInstance,
+    enabled: !RELEASE_CHECK_DISABLED && enabled && (isKnown || isError) && !managedInstance,
     staleTime: SIX_HOURS,
     gcTime: SIX_HOURS,
     retry: 1,
