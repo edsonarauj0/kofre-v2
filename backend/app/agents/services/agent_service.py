@@ -14,7 +14,7 @@ from app.agents.schemas.agent import AgentCreate, AgentUpdate
 from app.models.workspace import Workspace
 from app.services.workspace_status_service import hold_active, is_suspended
 
-DEFAULT_ASSISTANT_NAME = "Assistant"
+DEFAULT_ASSISTANT_NAME = "Assistente"
 DEFAULT_ASSISTANT_PROMPT = (
     "You are the assistant of this workspace in a personal finance app. "
     "You help the people of this workspace understand and organize their "
