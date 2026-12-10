@@ -1603,7 +1603,8 @@
     "adjustPreviewFell": "Dług spadł o {{amount}}: saldo zostanie poprawione bez liczenia jako przychód.",
     "adjustPreviewMatches": "Saldo już zgadza się z bankiem.",
     "adjustRecorded": "Saldo zaktualizowane: zapisano {{amount}}",
-    "adjustMatched": "Saldo już się zgadzało, nic nie zapisano"
+    "adjustMatched": "Saldo już się zgadzało, nic nie zapisano",
+    "projectedAmortization": "Planowana spłata kapitału"
   },
   "connections": {
     "settings": "Ustawienia połączenia",
@@ -3708,7 +3709,8 @@
       "autoContext": "Automatycznie dołączaj kontekst kont",
       "autoContextHint": "Dołącza na początku każdej rozmowy krótkie wprowadzenie z Twoim imieniem, walutą, dzisiejszą datą i listą kont. Oszczędza agentowi konieczności dopytywania. Wyłącz dla agentów działających wyłącznie na bazie wiedzy.",
       "isDefault": "Domyślny agent",
-      "isDefaultHint": "Używany przez globalny czat wysuwany (⌘J). Tylko jeden agent może być domyślny — włączenie tej opcji wyłącza ją u pozostałych."
+      "isDefaultHint": "Używany przez globalny czat wysuwany (⌘J). Tylko jeden agent może być domyślny — włączenie tej opcji wyłącza ją u pozostałych.",
+      "instanceDefaultOption": "Domyślny dla instancji ({{model}})"
     },
     "detail": {
       "notFound": "Nie znaleziono agenta.",
@@ -3936,7 +3938,9 @@
         "voice": "Głos",
         "inUse": "W użyciu w tym obszarze roboczym",
         "agentsUsing": "Agenci korzystający z tego dostawcy: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "Domyślna AI w zestawie ({{provider}})",
+      "instanceDefaultBannerBody": "Gotowa do użycia z {{model}}. Dodaj poniżej własnego dostawcę i ustaw go jako domyślnego, gdy zechcesz zmienić."
     },
     "newConversation": "Nowa rozmowa",
     "conversationsCount": "Rozmowy",
@@ -5157,7 +5161,8 @@
       "off": "Wyłączone",
       "modelPlaceholder": "Domyślny model dostawcy ({{model}})",
       "manageConnections": "Zarządzaj dostawcami AI",
-      "noConnections": "Nie masz jeszcze dostawcy AI. Dodaj go w sekcji Agenci, aby czytać dokumenty."
+      "noConnections": "Nie masz jeszcze dostawcy AI. Dodaj go w sekcji Agenci, aby czytać dokumenty.",
+      "instanceDefaultOption": "Domyślny dla instancji ({{model}})"
     },
     "fill": {
       "read": "Uzupełnij z tego pliku",

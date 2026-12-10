@@ -1554,7 +1554,8 @@
     "adjustPreviewFell": "La deuda bajó {{amount}}: el saldo se corrige sin contar como ingreso.",
     "adjustPreviewMatches": "El saldo ya coincide con el del banco.",
     "adjustRecorded": "Saldo actualizado: {{amount}} registrado",
-    "adjustMatched": "El saldo ya coincidía, no se registró nada"
+    "adjustMatched": "El saldo ya coincidía, no se registró nada",
+    "projectedAmortization": "Amortización prevista"
   },
   "connections": {
     "settings": "Configuración de la conexión",
@@ -3589,7 +3590,8 @@
       "autoContext": "Inyectar automáticamente contexto de cuenta",
       "autoContextHint": "Antepone una pequeña introducción con tu nombre, moneda, la fecha de hoy y la lista de cuentas al inicio de cada conversación. Evita que el agente tenga que preguntarlo. Desactívalo para agentes puramente basados en conocimiento.",
       "isDefault": "Agente predeterminado",
-      "isDefaultHint": "Usado por el chat lateral global (⌘J). Solo un agente puede ser el predeterminado: al activar esto se desactiva en los demás."
+      "isDefaultHint": "Usado por el chat lateral global (⌘J). Solo un agente puede ser el predeterminado: al activar esto se desactiva en los demás.",
+      "instanceDefaultOption": "Predeterminado de la instancia ({{model}})"
     },
     "detail": {
       "notFound": "Agente no encontrado.",
@@ -3811,7 +3813,9 @@
         "voice": "Voz",
         "inUse": "En uso en este espacio de trabajo",
         "agentsUsing": "Agentes que usan este proveedor: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "IA predeterminada incluida ({{provider}})",
+      "instanceDefaultBannerBody": "Lista para usar con {{model}}. Añade tu propio proveedor abajo y márcalo como predeterminado cuando quieras cambiar."
     },
     "newConversation": "Nueva conversación",
     "conversationsCount": "Conversaciones",
@@ -5010,7 +5014,8 @@
       "off": "Desactivado",
       "modelPlaceholder": "Modelo predeterminado del proveedor ({{model}})",
       "manageConnections": "Gestionar proveedores de IA",
-      "noConnections": "Aún no tienes un proveedor de IA. Añade uno en Agentes para leer documentos."
+      "noConnections": "Aún no tienes un proveedor de IA. Añade uno en Agentes para leer documentos.",
+      "instanceDefaultOption": "Predeterminado de la instancia ({{model}})"
     },
     "fill": {
       "read": "Rellenar con este archivo",

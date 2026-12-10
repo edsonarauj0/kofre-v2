@@ -9,7 +9,7 @@ describe('ShellLogo', () => {
 
     const img = container.querySelector('img')!
     expect(img).toBeInTheDocument()
-    expect(img).toHaveAttribute('src', '/logo.png')
+    expect(img).toHaveAttribute('src', '/logo.svg')
     expect(img).toHaveAttribute('width', '24')
     expect(img).toHaveAttribute('height', '24')
   })

@@ -45,10 +45,11 @@ class ResolvedModel:
     connection_id: Optional[uuid.UUID] = None
     connection_name: Optional[str] = None
     connection_owner_id: Optional[uuid.UUID] = None
+    is_instance_default: bool = False
 
     @property
     def configured(self) -> bool:
-        return self.connection_id is not None and bool(self.provider) and bool(self.model)
+        return (self.connection_id is not None or self.is_instance_default) and bool(self.provider) and bool(self.model)
 
 
 OFF = ResolvedModel(provider="", base_url="", model="", api_key="", vision_setting="auto")
@@ -91,23 +92,46 @@ async def _is_member(session: AsyncSession, workspace_id: uuid.UUID, user_id: uu
 
 
 async def resolve_model(session: AsyncSession, workspace_id: uuid.UUID) -> ResolvedModel:
-    """The connection and model this workspace reads with, or OFF."""
+    """The connection and model this workspace reads with, or OFF.
+
+    When the workspace has never saved a Document AI override row and the
+    instance provides a default LLM (e.g. free Gemini), reading falls back
+    to that default out of the box. Saving a row with `connection_id=None`
+    explicitly turns reading off for the workspace; picking a user connection
+    overrides the instance default.
+    """
     if not document_ai_available():
         return OFF
     row = await get_workspace_settings(session, workspace_id)
-    if row is None or row.connection_id is None:
+    if row is None:
+        from app.agents.config import get_instance_default_llm
+
+        default_llm = get_instance_default_llm()
+        if not default_llm.configured:
+            return OFF
+        return ResolvedModel(
+            provider=default_llm.provider,
+            base_url=default_llm.base_url or "",
+            model=default_llm.model,
+            api_key=default_llm.api_key,
+            vision_setting="auto",
+            is_instance_default=True,
+        )
+    if row.connection_id is None:
         return OFF
     conn = await _connection(session, row.connection_id)
     # A connection deleted since, or one whose owner left the workspace, no
     # longer reads for it: their key is theirs, not the workspace's.
     if conn is None or not await _is_member(session, workspace_id, conn.user_id):
         return OFF
+    from app.agents.providers.gemini import DEFAULT_GEMINI_MODEL
     from app.agents.services.crypto import decrypt
 
+    fallback_model = DEFAULT_GEMINI_MODEL if conn.kind == "gemini" else ""
     return ResolvedModel(
         provider=conn.kind,
         base_url=conn.base_url or "",
-        model=(row.model or "").strip() or (conn.default_model or ""),
+        model=(row.model or "").strip() or (conn.default_model or "") or fallback_model,
         api_key=decrypt(conn.api_key_encrypted) or "",
         vision_setting=row.vision or "auto",
         connection_id=conn.id,

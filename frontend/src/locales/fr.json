@@ -1554,7 +1554,8 @@
     "adjustPreviewFell": "La dette a baissé de {{amount}} : le solde est corrigé sans compter comme un revenu.",
     "adjustPreviewMatches": "Le solde correspond déjà à celui de la banque.",
     "adjustRecorded": "Solde mis à jour : {{amount}} enregistré",
-    "adjustMatched": "Le solde correspondait déjà, rien n'a été enregistré"
+    "adjustMatched": "Le solde correspondait déjà, rien n'a été enregistré",
+    "projectedAmortization": "Amortissement prévu"
   },
   "connections": {
     "settings": "Paramètres de connexion",
@@ -3615,7 +3616,8 @@
       "autoContext": "Injecter automatiquement le contexte des comptes",
       "autoContextHint": "Ajoute en préambule un petit résumé avec votre nom, votre devise, la date du jour et la liste des comptes au début de chaque conversation. Évite à l'agent d'avoir à le demander. Désactivez pour les agents purement basés sur une base de connaissances.",
       "isDefault": "Agent par défaut",
-      "isDefaultHint": "Utilisé par la discussion latérale globale (⌘J). Un seul agent peut être celui par défaut — l'activer le désactive sur les autres."
+      "isDefaultHint": "Utilisé par la discussion latérale globale (⌘J). Un seul agent peut être celui par défaut — l'activer le désactive sur les autres.",
+      "instanceDefaultOption": "Valeur par défaut de l’instance ({{model}})"
     },
     "detail": {
       "notFound": "Agent introuvable.",
@@ -3859,7 +3861,9 @@
         "voice": "Voix",
         "inUse": "Utilisé dans cet espace de travail",
         "agentsUsing": "Agents utilisant ce fournisseur : {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "IA par défaut incluse ({{provider}})",
+      "instanceDefaultBannerBody": "Prête à l’emploi avec {{model}}. Ajoutez votre propre fournisseur ci-dessous et définissez-le par défaut quand vous souhaitez changer."
     },
     "voice": {
       "start": "Dicter votre message",
@@ -5010,7 +5014,8 @@
       "off": "Désactivé",
       "modelPlaceholder": "Modèle par défaut du fournisseur ({{model}})",
       "manageConnections": "Gérer les fournisseurs d'IA",
-      "noConnections": "Vous n'avez pas encore de fournisseur d'IA. Ajoutez-en un dans Agents pour lire des documents."
+      "noConnections": "Vous n'avez pas encore de fournisseur d'IA. Ajoutez-en un dans Agents pour lire des documents.",
+      "instanceDefaultOption": "Valeur par défaut de l’instance ({{model}})"
     },
     "fill": {
       "read": "Remplir à partir de ce fichier",

@@ -1550,7 +1550,8 @@
     "adjustPreviewFell": "De schuld is {{amount}} gedaald: het saldo wordt gecorrigeerd zonder als inkomen te tellen.",
     "adjustPreviewMatches": "Het saldo komt al overeen met de bank.",
     "adjustRecorded": "Saldo bijgewerkt: {{amount}} geboekt",
-    "adjustMatched": "Het saldo klopte al, er is niets geboekt"
+    "adjustMatched": "Het saldo klopte al, er is niets geboekt",
+    "projectedAmortization": "Geplande aflossing"
   },
   "connections": {
     "settings": "Verbindingsinstellingen",
@@ -3602,7 +3603,8 @@
       "autoContext": "Accountcontext automatisch injecteren",
       "autoContextHint": "Plaats aan het begin van elk gesprek een kleine inleiding met uw naam, valuta, de datum van vandaag en uw accountlijst. Voorkomt dat de agent het hoeft te vragen. Schakel uit voor pure kennisbankagents.",
       "isDefault": "Standaardagent",
-      "isDefaultHint": "Gebruikt door de wereldwijde slide-over-chat (⌘J). Er kan slechts één agent de standaardagent zijn; als u deze inschakelt, wordt deze voor anderen gewist."
+      "isDefaultHint": "Gebruikt door de wereldwijde slide-over-chat (⌘J). Er kan slechts één agent de standaardagent zijn; als u deze inschakelt, wordt deze voor anderen gewist.",
+      "instanceDefaultOption": "Standaard van instantie ({{model}})"
     },
     "detail": {
       "notFound": "Agent niet gevonden.",
@@ -3846,7 +3848,9 @@
         "voice": "Spraak",
         "inUse": "In gebruik in deze werkruimte",
         "agentsUsing": "Agents die deze provider gebruiken: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "Standaard-AI inbegrepen ({{provider}})",
+      "instanceDefaultBannerBody": "Direct klaar voor gebruik met {{model}}. Voeg hieronder je eigen provider toe en stel deze als standaard in wanneer je wilt wisselen."
     },
     "voice": {
       "start": "Spreek je bericht in",
@@ -4997,7 +5001,8 @@
       "off": "Uit",
       "modelPlaceholder": "Standaardmodel van de provider ({{model}})",
       "manageConnections": "AI-providers beheren",
-      "noConnections": "Je hebt nog geen AI-provider. Voeg er een toe onder Agents om documenten te lezen."
+      "noConnections": "Je hebt nog geen AI-provider. Voeg er een toe onder Agents om documenten te lezen.",
+      "instanceDefaultOption": "Standaard van instantie ({{model}})"
     },
     "fill": {
       "read": "Invullen vanuit dit bestand",

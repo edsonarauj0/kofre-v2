@@ -27,10 +27,11 @@ export default function AgentsListPage() {
     queryFn: () => agents.connections.list(),
   })
 
+  const hasInstanceDefault = Boolean(info?.instance_default_configured)
   const createFromTemplateMut = useMutation({
     mutationFn: async (tpl: AgentTemplate) => {
       const conn = connections?.find((c) => c.is_default) ?? connections?.[0]
-      if (!conn) throw new Error('no connection')
+      if (!conn && !hasInstanceDefault) throw new Error('no connection')
       // The tool scope goes in the create call itself, so the agent and its
       // whitelist are saved together: there is no window where it exists
       // without one (which the backend reads as "every tool allowed").
@@ -38,7 +39,7 @@ export default function AgentsListPage() {
         name: t(tpl.nameKey),
         description: t(tpl.descriptionKey),
         system_prompt: tpl.systemPrompt,
-        connection_id: conn.id,
+        connection_id: conn?.id ?? null,
         auto_context: true,
         tools: tpl.tools.map((tool) => ({ server: BUILTIN_MCP_SERVER, tool_name: tool, enabled: true })),
       })
@@ -53,13 +54,13 @@ export default function AgentsListPage() {
   })
 
   /**
-   * One click on a template card. With an LLM connection available the agent
-   * is created right away; without one, the form opens prefilled so the user
-   * picks a connection and finishes the setup in one place.
+   * One click on a template card. With an LLM connection (or the instance
+   * default) available the agent is created right away; without one, the
+   * form opens prefilled so the user picks a connection and finishes setup.
    */
   const handleTemplateCreate = (tpl: AgentTemplate) => {
     const conn = connections?.find((c) => c.is_default) ?? connections?.[0]
-    if (conn) {
+    if (conn || hasInstanceDefault) {
       createFromTemplateMut.mutate(tpl)
     } else {
       setFormPreset(tpl)
@@ -165,13 +166,17 @@ export default function AgentsListPage() {
                         // connection.
                         const conn = a.connection_id
                           ? connections?.find((c) => c.id === a.connection_id)
-                          : undefined
+                          : connections?.find((c) => c.is_default)
                         if (conn) {
                           const model = a.model || conn.default_model
                           return `${conn.name} · ${model || '—'}`
                         }
                         if (a.provider) {
                           return `${a.provider} · ${a.model || '—'}`
+                        }
+                        if (info?.instance_default_configured) {
+                          const model = a.model || info.instance_default_model || info.instance_default_provider
+                          return `${t('agents.instanceDefault')} · ${model || '—'}`
                         }
                         return t('agents.instanceDefault')
                       })()}

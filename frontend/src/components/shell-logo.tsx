@@ -6,7 +6,7 @@ interface ShellLogoProps {
 export function ShellLogo({ size = 24, className }: ShellLogoProps) {
   return (
     <img
-      src="/logo.png"
+      src="/logo.svg"
       alt=""
       aria-hidden="true"
       width={size}

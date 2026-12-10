@@ -44,7 +44,9 @@ async def _assistant(session: AsyncSession, ctx: WorkspaceContext) -> Optional[A
         return await managed_assistant.ensure_managed_assistant(
             session, ctx.workspace.id, ctx.workspace.created_by_user_id or ctx.user_id
         )
-    return await agent_service.get_default_agent(session, ctx.workspace.id)
+    return await agent_service.ensure_default_agent(
+        session, ctx.workspace.id, ctx.workspace.created_by_user_id or ctx.user_id
+    )
 
 
 async def _ask(session: AsyncSession, agent: Agent, system: str, user: str, *, max_tokens: int) -> str:

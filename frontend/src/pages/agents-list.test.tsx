@@ -141,4 +141,50 @@ describe('agents page templates', () => {
     expect(payload.tools.map((i) => i.tool_name)).toEqual(AGENT_TEMPLATES[2].tools)
     expect(api.setTools).not.toHaveBeenCalled()
   })
+
+  it('creates an agent in one click with the instance default when no personal connections exist', async () => {
+    api.info.mockResolvedValue({
+      enabled: true,
+      providers: ['gemini', 'openai'],
+      embedding_dim: 512,
+      default_top_n: 5,
+      default_similarity_threshold: 0.75,
+      instance_default_configured: true,
+      instance_default_provider: 'gemini',
+      instance_default_model: 'gemini-3.5-flash-lite',
+    })
+    api.connections.list.mockResolvedValue([])
+    const user = userEvent.setup()
+    renderWithProviders(<AgentsListPage />)
+    await screen.findByText('Savings advisor')
+    await user.click(screen.getAllByRole('button', { name: 'Create' })[0])
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    const payload = api.create.mock.calls[0][0] as Record<string, unknown>
+    expect(payload.connection_id).toBeNull()
+  })
+
+  it('allows creating an agent in the dialog using the instance default when no personal connections exist', async () => {
+    api.info.mockResolvedValue({
+      enabled: true,
+      providers: ['gemini', 'openai'],
+      embedding_dim: 512,
+      default_top_n: 5,
+      default_similarity_threshold: 0.75,
+      instance_default_configured: true,
+      instance_default_provider: 'gemini',
+      instance_default_model: 'gemini-3.5-flash-lite',
+    })
+    api.connections.list.mockResolvedValue([])
+    const user = userEvent.setup()
+    renderWithProviders(
+      <AgentFormDialog open onOpenChange={() => {}} providers={['gemini', 'openai']} preset={AGENT_TEMPLATES[0]} />,
+    )
+    const dialog = await screen.findByRole('dialog')
+    const submit = within(dialog).getByRole('button', { name: 'Create' })
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+    const payload = api.create.mock.calls[0][0] as Record<string, unknown>
+    expect(payload.connection_id).toBeNull()
+  })
 })

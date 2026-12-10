@@ -6,11 +6,33 @@ from typing import Optional
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.config import get_instance_default_llm
 from app.agents.models.agent import Agent, AgentTool
 from app.agents.models.conversation import Conversation
 from app.agents.models.knowledge import KnowledgeDoc
 from app.agents.schemas.agent import AgentCreate, AgentUpdate
+from app.models.workspace import Workspace
 from app.services.workspace_status_service import hold_active, is_suspended
+
+DEFAULT_ASSISTANT_NAME = "Assistant"
+DEFAULT_ASSISTANT_PROMPT = (
+    "You are the assistant of this workspace in a personal finance app. "
+    "You help the people of this workspace understand and organize their "
+    "money: balances, spending, income, budgets, goals, recurring bills, "
+    "investments and their documents.\n"
+    "\n"
+    "- Answer from the workspace's data. Use the tools to read it every time "
+    "a number matters; never guess an amount, a date or a balance.\n"
+    "- Say which period, accounts and currency a number covers.\n"
+    "- When the knowledge base has documents, use them for rules and facts "
+    "that are not in the transactions, and say which document you used.\n"
+    "- Changes to the data are proposals the person confirms. Prepare one "
+    "only when asked.\n"
+    "- Always reply in the language the person writes in.\n"
+    "- Be brief and plain.\n"
+    "- You give information, not regulated financial, tax or legal advice. "
+    "When a question needs a professional, say so."
+)
 
 
 async def list_agents(
@@ -166,6 +188,76 @@ async def get_default_agent(
         .order_by(Agent.created_at.desc())
         .limit(1)
     )).scalar_one_or_none()
+
+
+async def ensure_default_agent(
+    session: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID
+) -> Optional[Agent]:
+    """Return the workspace's default agent, creating an editable one backed by
+    the instance's default LLM (e.g. free Gemini) when the workspace has none
+    yet and the instance provides a default LLM.
+
+    The created agent is an ordinary user-editable agent (`is_managed=False`,
+    `connection_id=None`), so users can customize it or switch to their own
+    LLM connection at any time.
+    """
+    existing = await get_default_agent(session, workspace_id)
+    if existing is not None:
+        return existing
+
+    if not get_instance_default_llm().configured:
+        return None
+    if await is_suspended(session, workspace_id):
+        return None
+
+    # Serialize concurrent first-open requests for the same workspace on Postgres
+    # so two tabs don't create duplicate default assistants.
+    bind = session.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        await session.execute(
+            select(Workspace.id).where(Workspace.id == workspace_id).with_for_update()
+        )
+        existing = await get_default_agent(session, workspace_id)
+        if existing is not None:
+            return existing
+
+    # The partial unique index `uq_agents_one_default_per_user` allows at most
+    # one `is_default=True` agent per user across workspaces; only set it when
+    # the user doesn't already have one elsewhere.
+    user_has_default = (
+        await session.execute(
+            select(Agent.id)
+            .where(Agent.user_id == user_id, Agent.is_default.is_(True))
+            .limit(1)
+        )
+    ).scalar_one_or_none() is not None
+
+    agent = Agent(
+        user_id=user_id,
+        workspace_id=workspace_id,
+        name=DEFAULT_ASSISTANT_NAME,
+        system_prompt=DEFAULT_ASSISTANT_PROMPT,
+        icon="sparkles",
+        color="#6366F1",
+        connection_id=None,
+        provider=None,
+        model=None,
+        temperature=0.4,
+        max_history_messages=20,
+        top_n=6,
+        similarity_threshold=0.25,
+        extra={},
+        auto_context=True,
+        memory_enabled=True,
+        is_archived=False,
+        is_default=not user_has_default,
+        tools_initialized=False,
+        is_managed=False,
+    )
+    session.add(agent)
+    await session.commit()
+    await session.refresh(agent)
+    return agent
 
 
 async def delete_agent(

@@ -2827,7 +2827,7 @@ export interface Agent {
   updated_at: string
 }
 
-export type LlmConnectionKind = 'ollama' | 'openai' | 'anthropic' | 'openai_compatible'
+export type LlmConnectionKind = 'ollama' | 'openai' | 'anthropic' | 'gemini' | 'openai_compatible'
 
 /** When a routine runs, in the workspace's timezone (ADR 0070). */
 export type RoutineSchedule =
@@ -3053,6 +3053,9 @@ export const agents = {
       extra_mcp_servers_configured: boolean
       mcp_external_ttl_days: number
       external_mcp_url: string
+      instance_default_configured?: boolean
+      instance_default_provider?: string | null
+      instance_default_model?: string | null
     }
   },
   // Voice input (ADR 0066): transcribed by the LLM connection the workspace

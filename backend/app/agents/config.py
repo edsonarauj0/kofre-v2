@@ -1,5 +1,8 @@
+from dataclasses import dataclass
 from functools import lru_cache
+import os
 from pathlib import Path
+from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -94,3 +97,77 @@ class AgentSettings(BaseSettings):
 @lru_cache
 def get_agent_settings() -> AgentSettings:
     return AgentSettings()
+
+
+@dataclass(frozen=True)
+class InstanceDefaultLlm:
+    """Instance-wide default LLM resolved from environment variables.
+
+    Used as the out-of-the-box AI provider when a user has not configured a
+    personal LLM connection yet, while still allowing them to override it
+    at any time with their own connection.
+    """
+
+    provider: str
+    model: str
+    api_key: str = ""
+    base_url: Optional[str] = None
+    configured: bool = False
+
+
+def get_instance_default_llm() -> InstanceDefaultLlm:
+    """Resolve the instance-wide default LLM from live environment variables."""
+    from app.agents.providers.gemini import DEFAULT_GEMINI_MODEL, GEMINI_OPENAI_BASE_URL
+
+    raw_provider = os.getenv("AGENTS_DEFAULT_PROVIDER", "").strip()
+    gemini_key = os.getenv("AGENTS_GEMINI_API_KEY", "").strip()
+    openai_key = os.getenv("AGENTS_OPENAI_API_KEY", "").strip()
+    anthropic_key = os.getenv("AGENTS_ANTHROPIC_API_KEY", "").strip()
+    compat_url = os.getenv("AGENTS_OPENAI_COMPAT_BASE_URL", "").strip()
+    compat_key = os.getenv("AGENTS_OPENAI_COMPAT_API_KEY", "").strip()
+    ollama_url = os.getenv("AGENTS_OLLAMA_BASE_URL", "http://ollama:11434").strip()
+    default_model = os.getenv("AGENTS_DEFAULT_MODEL", "").strip()
+
+    provider = raw_provider or ("gemini" if gemini_key else "ollama")
+
+    if provider == "gemini":
+        return InstanceDefaultLlm(
+            provider="gemini",
+            model=default_model or DEFAULT_GEMINI_MODEL,
+            api_key=gemini_key,
+            base_url=os.getenv("AGENTS_GEMINI_BASE_URL", "").strip() or GEMINI_OPENAI_BASE_URL,
+            configured=bool(gemini_key),
+        )
+    if provider == "openai":
+        return InstanceDefaultLlm(
+            provider="openai",
+            model=default_model or "gpt-4o-mini",
+            api_key=openai_key,
+            base_url=None,
+            configured=bool(openai_key),
+        )
+    if provider == "anthropic":
+        return InstanceDefaultLlm(
+            provider="anthropic",
+            model=default_model or "claude-haiku-4-5",
+            api_key=anthropic_key,
+            base_url=None,
+            configured=bool(anthropic_key),
+        )
+    if provider == "openai_compatible":
+        return InstanceDefaultLlm(
+            provider="openai_compatible",
+            model=default_model,
+            api_key=compat_key,
+            base_url=compat_url or None,
+            configured=bool(compat_url and default_model),
+        )
+    if provider == "ollama":
+        return InstanceDefaultLlm(
+            provider="ollama",
+            model=default_model,
+            api_key="",
+            base_url=ollama_url or "http://ollama:11434",
+            configured=bool(default_model),
+        )
+    return InstanceDefaultLlm(provider=provider, model=default_model, configured=False)

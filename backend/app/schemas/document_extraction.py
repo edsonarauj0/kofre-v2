@@ -10,11 +10,13 @@ from app.schemas.transaction import TransactionImport
 class DocumentAiStatus(BaseModel):
     """What this workspace can read, for the UI to say before an upload."""
 
-    # True once an owner picked a connection that still works for it.
+    # True once an owner picked a connection that still works for it,
+    # or when the instance's default LLM is active for this workspace.
     enabled: bool
     configured: bool
     connection_id: Optional[uuid.UUID] = None
     connection_name: Optional[str] = None
+    using_instance_default: bool = False
     provider: Optional[str] = None
     model: Optional[str] = None
     vision: Literal["yes", "no", "unknown"] = "unknown"
@@ -28,13 +30,19 @@ class DocumentAiSettingsRead(BaseModel):
     # Replaces the connection's default model when set.
     model: Optional[str] = None
     vision: str = "auto"
+    using_instance_default: bool = False
+    instance_default_available: bool = False
+    instance_default_provider: Optional[str] = None
+    instance_default_model: Optional[str] = None
 
 
 class DocumentAiSettingsUpdate(BaseModel):
-    # One of the owner's own agents connections; None turns reading off.
+    # One of the owner's own agents connections; None turns reading off unless
+    # `use_instance_default` is True (which clears the workspace override).
     connection_id: Optional[uuid.UUID] = None
     model: Optional[str] = None
     vision: str = "auto"
+    use_instance_default: bool = False
 
 
 class BalanceCheck(BaseModel):

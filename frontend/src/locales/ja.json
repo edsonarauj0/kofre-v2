@@ -1548,7 +1548,8 @@
     "adjustPreviewFell": "債務が {{amount}} 減りました: 収入には含めずに残高を修正します。",
     "adjustPreviewMatches": "残高はすでに金融機関と一致しています。",
     "adjustRecorded": "残高を更新しました: {{amount}} を記録",
-    "adjustMatched": "残高はすでに一致していたため、何も記録されませんでした"
+    "adjustMatched": "残高はすでに一致していたため、何も記録されませんでした",
+    "projectedAmortization": "予定元金返済"
   },
   "connections": {
     "settings": "接続設定",
@@ -3600,7 +3601,8 @@
       "autoContext": "口座の文脈を自動挿入",
       "autoContextHint": "すべての会話の先頭に、名前、通貨、今日の日付、口座一覧を含む小さな概要を付け加えます。エージェントが聞き返す手間を省きます。純粋なナレッジベース用エージェントではオフにしてください。",
       "isDefault": "既定エージェント",
-      "isDefaultHint": "グローバルスライドオーバーチャット(⌘J)で使用されます。既定にできるのは1エージェントのみで、有効化すると他のエージェントから解除されます。"
+      "isDefaultHint": "グローバルスライドオーバーチャット(⌘J)で使用されます。既定にできるのは1エージェントのみで、有効化すると他のエージェントから解除されます。",
+      "instanceDefaultOption": "インスタンスの既定 ({{model}})"
     },
     "detail": {
       "notFound": "エージェントが見つかりません。",
@@ -3844,7 +3846,9 @@
         "voice": "音声",
         "inUse": "このワークスペースで使用中",
         "agentsUsing": "このプロバイダーを使うエージェント：{{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "デフォルトAIが含まれています ({{provider}})",
+      "instanceDefaultBannerBody": "{{model}} ですぐに利用できます。切り替えたい場合は、下に独自のプロバイダーを追加してデフォルトに設定してください。"
     },
     "voice": {
       "start": "音声でメッセージを入力",
@@ -4995,7 +4999,8 @@
       "off": "オフ",
       "modelPlaceholder": "プロバイダーのデフォルトモデル（{{model}}）",
       "manageConnections": "AI プロバイダーを管理",
-      "noConnections": "AI プロバイダーがまだありません。書類を読むにはエージェントで追加してください。"
+      "noConnections": "AI プロバイダーがまだありません。書類を読むにはエージェントで追加してください。",
+      "instanceDefaultOption": "インスタンスの既定 ({{model}})"
     },
     "fill": {
       "read": "このファイルから入力",

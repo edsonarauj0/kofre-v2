@@ -32,6 +32,7 @@ const KIND_LABELS: Record<LlmConnectionKind, { label: string; needsBaseUrl: bool
   // depends on what the user actually has installed/loaded.
   openai: { label: 'OpenAI', needsBaseUrl: false, needsKey: true, modelHint: 'gpt-4o-mini', urlHint: '', defaultModel: 'gpt-4o-mini' },
   anthropic: { label: 'Anthropic', needsBaseUrl: false, needsKey: true, modelHint: 'claude-haiku-4-5', urlHint: '', defaultModel: 'claude-haiku-4-5' },
+  gemini: { label: 'Google Gemini', needsBaseUrl: false, needsKey: true, modelHint: 'gemini-3.5-flash-lite', urlHint: '', defaultModel: 'gemini-3.5-flash-lite' },
   openai_compatible: { label: 'OpenAI-compatible (LM Studio, vLLM, Groq, Together, …)', needsBaseUrl: true, needsKey: false, modelHint: 'llama3.1-70b', urlHint: 'http://192.168.1.142:1234' },
 }
 

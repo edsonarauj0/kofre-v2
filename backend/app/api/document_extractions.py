@@ -98,6 +98,7 @@ async def get_status(
         configured=resolved.configured,
         connection_id=resolved.connection_id,
         connection_name=resolved.connection_name,
+        using_instance_default=resolved.is_instance_default,
         provider=resolved.provider or None,
         model=resolved.model or None,
         vision=answer.vision if answer else "unknown",
@@ -112,12 +113,19 @@ async def get_workspace_settings(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
+    from app.agents.config import get_instance_default_llm
+
     ctx.require_owner()
     row = await ai_settings.get_workspace_settings(session, ctx.workspace.id)
+    default_llm = get_instance_default_llm()
     return DocumentAiSettingsRead(
         connection_id=row.connection_id if row else None,
         model=row.model if row else None,
         vision=row.vision if row else "auto",
+        using_instance_default=(row is None and default_llm.configured),
+        instance_default_available=default_llm.configured,
+        instance_default_provider=default_llm.provider if default_llm.configured else None,
+        instance_default_model=default_llm.model if default_llm.configured else None,
     )
 
 
@@ -128,6 +136,9 @@ async def update_workspace_settings(
     session: AsyncSession = Depends(get_async_session),
 ):
     ctx.require_owner()
+    if data.use_instance_default:
+        await ai_settings.delete_workspace_settings(session, ctx.workspace.id)
+        return await get_workspace_settings(ctx, session)
     try:
         await ai_settings.save_workspace_settings(
             session, ctx.workspace.id, ctx.user_id,

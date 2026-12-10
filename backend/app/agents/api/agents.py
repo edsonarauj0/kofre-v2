@@ -53,6 +53,10 @@ async def get_default_agent(
             )
     else:
         agent = await agent_service.get_default_agent(session, ctx.workspace.id)
+        if agent is None and ctx.can_write:
+            agent = await agent_service.ensure_default_agent(
+                session, ctx.workspace.id, ctx.workspace.created_by_user_id or ctx.user_id
+            )
     if agent is None:
         raise HTTPException(status_code=404, detail="no agent available")
     return agent

@@ -1548,7 +1548,8 @@
     "adjustPreviewFell": "The debt fell {{amount}}: the balance is corrected without counting as income.",
     "adjustPreviewMatches": "The ledger already matches this balance.",
     "adjustRecorded": "Balance updated: {{amount}} recorded",
-    "adjustMatched": "The ledger already matched, nothing was recorded"
+    "adjustMatched": "The ledger already matched, nothing was recorded",
+    "projectedAmortization": "Scheduled amortization"
   },
   "connections": {
     "settings": "Connection settings",
@@ -3600,7 +3601,8 @@
       "autoContext": "Auto-inject account context",
       "autoContextHint": "Prepend a small primer with your name, currency, today's date, and account list at the start of every conversation. Saves the agent from having to ask. Turn off for pure knowledge-base agents.",
       "isDefault": "Default agent",
-      "isDefaultHint": "Used by the global slide-over chat (⌘J). Only one agent can be the default — turning this on clears it on others."
+      "isDefaultHint": "Used by the global slide-over chat (⌘J). Only one agent can be the default — turning this on clears it on others.",
+      "instanceDefaultOption": "Instance default ({{model}})"
     },
     "detail": {
       "notFound": "Agent not found.",
@@ -3844,7 +3846,9 @@
         "voice": "Voice",
         "inUse": "In use in this workspace",
         "agentsUsing": "Agents using this provider: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "Default AI included ({{provider}})",
+      "instanceDefaultBannerBody": "Ready to use out of the box with {{model}}. Add your own provider below and mark it as default whenever you want to switch."
     },
     "voice": {
       "start": "Speak your message",
@@ -4995,7 +4999,8 @@
       "off": "Off",
       "modelPlaceholder": "The provider's default model ({{model}})",
       "manageConnections": "Manage AI providers",
-      "noConnections": "You have no AI provider yet. Add one under Agents to read documents."
+      "noConnections": "You have no AI provider yet. Add one under Agents to read documents.",
+      "instanceDefaultOption": "Instance default ({{model}})"
     },
     "fill": {
       "read": "Fill in from this file",

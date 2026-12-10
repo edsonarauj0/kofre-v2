@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.config import get_instance_default_llm
 from app.agents.models.agent import Agent
 from app.core.config import get_settings
 
@@ -86,12 +87,12 @@ def refuse_other_agents_on_managed_instance(agent: Agent) -> None:
 def managed_provider_name() -> str:
     return (
         get_settings().managed_assistant_provider.strip()
-        or os.getenv("AGENTS_DEFAULT_PROVIDER", "ollama")
+        or get_instance_default_llm().provider
     )
 
 
 def managed_model() -> str:
-    return get_settings().managed_assistant_model.strip() or os.getenv("AGENTS_DEFAULT_MODEL", "")
+    return get_settings().managed_assistant_model.strip() or get_instance_default_llm().model
 
 
 def managed_temperature() -> float:

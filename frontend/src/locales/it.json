@@ -1554,7 +1554,8 @@
     "adjustPreviewFell": "Il debito è sceso di {{amount}}: il saldo viene corretto senza contare come entrata.",
     "adjustPreviewMatches": "Il saldo coincide già con quello della banca.",
     "adjustRecorded": "Saldo aggiornato: {{amount}} registrato",
-    "adjustMatched": "Il saldo coincideva già, non è stato registrato nulla"
+    "adjustMatched": "Il saldo coincideva già, non è stato registrato nulla",
+    "projectedAmortization": "Ammortamento previsto"
   },
   "connections": {
     "settings": "Impostazioni connessione",
@@ -3589,7 +3590,8 @@
       "autoContext": "Inietta automaticamente il contesto del conto",
       "autoContextHint": "Anteponi un breve riepilogo con il tuo nome, la valuta, la data odierna e l'elenco dei conti all'inizio di ogni conversazione. Evita all'agente di doverlo chiedere. Disattiva per agenti basati solo sulla knowledge base.",
       "isDefault": "Agente predefinito",
-      "isDefaultHint": "Usato dalla chat globale a scomparsa (⌘J). Solo un agente può essere predefinito: attivando questa opzione viene disattivata sugli altri."
+      "isDefaultHint": "Usato dalla chat globale a scomparsa (⌘J). Solo un agente può essere predefinito: attivando questa opzione viene disattivata sugli altri.",
+      "instanceDefaultOption": "Predefinito dell’istanza ({{model}})"
     },
     "detail": {
       "notFound": "Agente non trovato.",
@@ -3811,7 +3813,9 @@
         "voice": "Voce",
         "inUse": "In uso in questo spazio di lavoro",
         "agentsUsing": "Agenti che usano questo provider: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "IA predefinita inclusa ({{provider}})",
+      "instanceDefaultBannerBody": "Pronta all’uso con {{model}}. Aggiungi il tuo provider qui sotto e impostalo come predefinito quando vuoi cambiare."
     },
     "newConversation": "Nuova conversazione",
     "conversationsCount": "Conversazioni",
@@ -5010,7 +5014,8 @@
       "off": "Disattivato",
       "modelPlaceholder": "Modello predefinito del provider ({{model}})",
       "manageConnections": "Gestisci provider IA",
-      "noConnections": "Non hai ancora un provider IA. Aggiungine uno in Agenti per leggere i documenti."
+      "noConnections": "Non hai ancora un provider IA. Aggiungine uno in Agenti per leggere i documenti.",
+      "instanceDefaultOption": "Predefinito dell’istanza ({{model}})"
     },
     "fill": {
       "read": "Compila da questo file",

@@ -29,6 +29,8 @@ interface Props {
   preset?: AgentTemplate | null
 }
 
+const INSTANCE_DEFAULT_VALUE = '__instance_default__'
+
 export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
   const { t } = useTranslation()
   const qc = useQueryClient()
@@ -36,15 +38,21 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [systemPrompt, setSystemPrompt] = useState('')
-  // Empty string = nothing picked yet. Required to submit; we no
-  // longer support an "instance default" sentinel because there is no
-  // such thing — a connection is what tells the agent how to reach an
-  // LLM.
+  // Empty string = nothing picked yet; INSTANCE_DEFAULT_VALUE = use the
+  // instance's built-in default LLM (e.g. free Gemini) when configured.
   const [connectionId, setConnectionId] = useState<string>('')
   const [model, setModel] = useState('')
   const [temperature, setTemperature] = useState('0.4')
   const [autoContext, setAutoContext] = useState(true)
   const [isDefault, setIsDefault] = useState(false)
+
+  const { data: info } = useQuery({
+    queryKey: ['agents-info'],
+    queryFn: () => agents.info(),
+    enabled: open && typeof agents.info === 'function',
+  })
+  const instanceDefaultConfigured = Boolean(info?.instance_default_configured)
+  const instanceDefaultModel = info?.instance_default_model || info?.instance_default_provider || ''
 
   const { data: connections } = useQuery({
     queryKey: ['agent-connections'],
@@ -57,7 +65,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
       setName(agent.name)
       setDescription(agent.description ?? '')
       setSystemPrompt(agent.system_prompt ?? '')
-      setConnectionId(agent.connection_id ?? '')
+      setConnectionId(agent.connection_id ?? (instanceDefaultConfigured ? INSTANCE_DEFAULT_VALUE : ''))
       setModel(agent.model ?? '')
       setTemperature(String(agent.temperature ?? 0.4))
       setAutoContext(agent.auto_context ?? true)
@@ -68,28 +76,44 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
       setName(preset ? t(preset.nameKey) : '')
       setDescription(preset ? t(preset.descriptionKey) : '')
       setSystemPrompt(preset?.systemPrompt ?? '')
-      // Pre-select the user's default connection (or the only one,
-      // if there's just one) so the form is one click closer to done.
+      // Pre-select the user's default connection, or the instance default,
+      // or the first connection once loaded.
       setConnectionId('')
       setModel('')
       setTemperature('0.4')
       setAutoContext(true)
       setIsDefault(false)
     }
-  }, [agent, open, preset, t])
+  }, [agent, open, preset, t, instanceDefaultConfigured])
 
-  // When connections load (or the dialog opens), pre-select the most
-  // sensible default: the user-flagged default connection, or the only
-  // one if there's a single connection.
+  // When connections/info load (or the dialog opens), pre-select the most
+  // sensible default: user's flagged default connection → instance default →
+  // first user connection.
   useEffect(() => {
-    if (!open || isEdit || connectionId) return
-    if (!connections || connections.length === 0) return
+    if (!open || connectionId) return
+    if (isEdit) {
+      if (agent && !agent.connection_id && instanceDefaultConfigured) {
+        setConnectionId(INSTANCE_DEFAULT_VALUE)
+      }
+      return
+    }
+    if (connections === undefined) return
     const def = connections.find((c) => c.is_default)
-    setConnectionId(def?.id ?? connections[0].id)
+    if (def) {
+      setConnectionId(def.id)
+    } else if (instanceDefaultConfigured) {
+      setConnectionId(INSTANCE_DEFAULT_VALUE)
+    } else if (connections.length > 0) {
+      setConnectionId(connections[0].id)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, connections])
+  }, [open, connections, instanceDefaultConfigured])
 
   const selectedConnection = connections?.find((c) => c.id === connectionId)
+  const effectiveDefaultModel =
+    connectionId === INSTANCE_DEFAULT_VALUE
+      ? (info?.instance_default_model ?? null)
+      : (selectedConnection?.default_model ?? null)
 
   const saveMut = useMutation({
     mutationFn: (payload: Partial<Agent> & { name: string }) =>
@@ -127,7 +151,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
       name: name.trim(),
       description: description.trim() || null,
       system_prompt: systemPrompt,
-      connection_id: connectionId,
+      connection_id: connectionId === INSTANCE_DEFAULT_VALUE ? null : connectionId,
       model: model.trim() || null,
       temperature: Number(temperature) || 0.4,
       auto_context: autoContext,
@@ -135,7 +159,7 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
     })
   }
 
-  const noConnections = connections !== undefined && connections.length === 0
+  const noConnections = connections !== undefined && connections.length === 0 && !instanceDefaultConfigured
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -218,6 +242,11 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
                     <SelectValue placeholder={t('agents.form.connectionPlaceholder', 'Pick a connection')} />
                   </SelectTrigger>
                   <SelectContent>
+                    {instanceDefaultConfigured && (
+                      <SelectItem value={INSTANCE_DEFAULT_VALUE}>
+                        {t('agents.form.instanceDefaultOption', { model: instanceDefaultModel })}
+                      </SelectItem>
+                    )}
                     {(connections ?? []).map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name} <span className="text-muted-foreground ms-1">({c.kind})</span>
@@ -232,10 +261,10 @@ export function AgentFormDialog({ open, onOpenChange, agent, preset }: Props) {
                   id="agent-model"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  placeholder={selectedConnection?.default_model || t('agents.form.modelPlaceholder')}
+                  placeholder={effectiveDefaultModel || t('agents.form.modelPlaceholder')}
                 />
-                {!model && selectedConnection?.default_model && (
-                  <p className="text-xs text-muted-foreground">{t('agents.form.willUseConnectionDefault', { model: selectedConnection.default_model })}</p>
+                {!model && effectiveDefaultModel && (
+                  <p className="text-xs text-muted-foreground">{t('agents.form.willUseConnectionDefault', { model: effectiveDefaultModel })}</p>
                 )}
               </div>
             </div>

@@ -1548,7 +1548,8 @@
     "adjustPreviewFell": "欠款减少了 {{amount}}：将修正余额，且不计入收入。",
     "adjustPreviewMatches": "账本记录已与该余额一致。",
     "adjustRecorded": "余额已更新：已记录 {{amount}}",
-    "adjustMatched": "账本余额已一致，未新增记录"
+    "adjustMatched": "账本余额已一致，未新增记录",
+    "projectedAmortization": "计划本金偿还"
   },
   "connections": {
     "settings": "连接设置",
@@ -3600,7 +3601,8 @@
       "autoContext": "自动注入账户上下文",
       "autoContextHint": "在每次对话开始时附带简短说明，包含你的姓名、币种、当天日期及账户列表，省去智能体反复询问。纯知识库类智能体可关闭此项。",
       "isDefault": "设为默认智能体",
-      "isDefaultHint": "用于全局侧滑对话窗口（⌘J）。同一时间只能设一个默认智能体，开启后将自动取消其他智能体的默认状态。"
+      "isDefaultHint": "用于全局侧滑对话窗口（⌘J）。同一时间只能设一个默认智能体，开启后将自动取消其他智能体的默认状态。",
+      "instanceDefaultOption": "实例默认（{{model}}）"
     },
     "detail": {
       "notFound": "未找到该智能体。",
@@ -3844,7 +3846,9 @@
         "voice": "语音",
         "inUse": "在此工作区使用中",
         "agentsUsing": "使用此提供方的智能体：{{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "已包含默认 AI（{{provider}}）",
+      "instanceDefaultBannerBody": "开箱即用，当前使用 {{model}}。如需切换，可在下方添加您自己的提供商并设为默认。"
     },
     "voice": {
       "start": "语音输入消息",
@@ -4995,7 +4999,8 @@
       "off": "关闭",
       "modelPlaceholder": "提供方的默认模型（{{model}}）",
       "manageConnections": "管理 AI 提供方",
-      "noConnections": "你还没有 AI 提供方。请在智能体中添加一个以读取文档。"
+      "noConnections": "你还没有 AI 提供方。请在智能体中添加一个以读取文档。",
+      "instanceDefaultOption": "实例默认（{{model}}）"
     },
     "fill": {
       "read": "从此文件自动填充",

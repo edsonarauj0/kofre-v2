@@ -1553,7 +1553,8 @@
     "adjustPreviewFell": "A dívida diminuiu {{amount}}: o saldo é corrigido sem contar como receita.",
     "adjustPreviewMatches": "O saldo já coincide com o do banco.",
     "adjustRecorded": "Saldo atualizado: {{amount}} registado",
-    "adjustMatched": "O saldo já coincidia, nada foi registado"
+    "adjustMatched": "O saldo já coincidia, nada foi registado",
+    "projectedAmortization": "Amortização prevista"
   },
   "connections": {
     "settings": "Definições da ligação",
@@ -3588,7 +3589,8 @@
       "autoContext": "Injetar contexto da conta automaticamente",
       "autoContextHint": "Acrescenta um pequeno resumo com o teu nome, moeda, data de hoje e lista de contas no início de cada conversa. Evita que o agente precise perguntar. Desligue para agentes que usam só base de conhecimento.",
       "isDefault": "Agente padrão",
-      "isDefaultHint": "Usado pelo chat lateral global (⌘J). Apenas um agente pode ser o padrão — ativar isto remove o padrão dos outros."
+      "isDefaultHint": "Usado pelo chat lateral global (⌘J). Apenas um agente pode ser o padrão — ativar isto remove o padrão dos outros.",
+      "instanceDefaultOption": "Predefinição da instância ({{model}})"
     },
     "detail": {
       "notFound": "Agente não encontrado.",
@@ -3810,7 +3812,9 @@
         "voice": "Voz",
         "inUse": "Em uso neste espaço de trabalho",
         "agentsUsing": "Agentes que usam este fornecedor: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "IA predefinida incluída ({{provider}})",
+      "instanceDefaultBannerBody": "Pronta a utilizar com {{model}}. Adicione o seu próprio fornecedor abaixo e marque-o como predefinido sempre que quiser mudar."
     },
     "newConversation": "Nova conversa",
     "conversationsCount": "Conversas",
@@ -5009,7 +5013,8 @@
       "off": "Desligado",
       "modelPlaceholder": "Modelo predefinido do fornecedor ({{model}})",
       "manageConnections": "Gerir fornecedores de IA",
-      "noConnections": "Ainda não tem um fornecedor de IA. Adicione um em Agentes para ler documentos."
+      "noConnections": "Ainda não tem um fornecedor de IA. Adicione um em Agentes para ler documentos.",
+      "instanceDefaultOption": "Predefinição da instância ({{model}})"
     },
     "fill": {
       "read": "Preencher com este ficheiro",

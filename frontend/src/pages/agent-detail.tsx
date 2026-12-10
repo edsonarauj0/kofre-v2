@@ -62,13 +62,17 @@ export default function AgentDetailPage() {
   })
   const linkedConnection = agent?.connection_id
     ? connections?.find((c) => c.id === agent.connection_id)
-    : undefined
+    : connections?.find((c) => c.is_default)
   const providerLabel =
     linkedConnection?.name ||
     (linkedConnection ? linkedConnection.kind : null) ||
     agent?.provider ||
     t('agents.instanceDefault')
-  const modelLabel = agent?.model || linkedConnection?.default_model || '—'
+  const modelLabel =
+    agent?.model ||
+    linkedConnection?.default_model ||
+    (info?.instance_default_configured ? info.instance_default_model : null) ||
+    '—'
 
   const removeMut = useMutation({
     mutationFn: () => agents.remove(id),

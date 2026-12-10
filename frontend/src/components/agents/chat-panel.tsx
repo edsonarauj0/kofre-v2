@@ -1048,20 +1048,30 @@ function ChatEmptyState({ agent, onPick }: { agent: Agent; onPick: (text: string
     staleTime: 1000 * 60,
     enabled: !agent.is_managed,
   })
+  const { data: info } = useQuery({
+    queryKey: ['agents-info'],
+    queryFn: () => agents.info(),
+    staleTime: 1000 * 60,
+    enabled: !agent.is_managed && typeof agents.info === 'function',
+  })
   const connectorLabel = useMemo<string | null>(() => {
     if (agent.is_managed) return null
-    if (agent.connection_id) {
-      const conn = connections?.find((c) => c.id === agent.connection_id)
-      if (conn) {
-        const model = agent.model || conn.default_model
-        return model ? `${conn.name} · ${model}` : conn.name
-      }
+    const conn = agent.connection_id
+      ? connections?.find((c) => c.id === agent.connection_id)
+      : connections?.find((c) => c.is_default)
+    if (conn) {
+      const model = agent.model || conn.default_model
+      return model ? `${conn.name} · ${model}` : conn.name
     }
     if (agent.provider) {
       return agent.model ? `${agent.provider} · ${agent.model}` : agent.provider
     }
+    if (info?.instance_default_configured) {
+      const model = agent.model || info.instance_default_model || info.instance_default_provider
+      return model ? `${t('agents.instanceDefault')} · ${model}` : t('agents.instanceDefault')
+    }
     return null
-  }, [agent.is_managed, agent.connection_id, agent.provider, agent.model, connections])
+  }, [agent.is_managed, agent.connection_id, agent.provider, agent.model, connections, info, t])
 
   // Pull the localized prompt pool. Each locale ships ~10 short tips.
   const allPrompts = useMemo<string[]>(() => {

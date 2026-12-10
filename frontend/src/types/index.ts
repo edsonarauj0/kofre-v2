@@ -1369,11 +1369,12 @@ export type DocumentKind = 'statement' | 'receipt'
 export type DocumentVision = 'yes' | 'no' | 'unknown'
 
 export interface DocumentAiStatus {
-  /** An owner picked a connection that still works for this workspace. */
+  /** An owner picked a connection that still works for this workspace, or the instance default is active. */
   enabled: boolean
   configured: boolean
   connection_id: string | null
   connection_name: string | null
+  using_instance_default?: boolean
   provider: string | null
   model: string | null
   vision: DocumentVision
@@ -1387,12 +1388,17 @@ export interface DocumentAiSettings {
   /** Replaces the connection's default model when set. */
   model: string | null
   vision: 'auto' | 'true' | 'false'
+  using_instance_default?: boolean
+  instance_default_available?: boolean
+  instance_default_provider?: string | null
+  instance_default_model?: string | null
 }
 
 export interface DocumentAiSettingsUpdate {
   connection_id: string | null
   model: string | null
   vision: 'auto' | 'true' | 'false'
+  use_instance_default?: boolean
 }
 
 export interface DocumentBalanceCheck {

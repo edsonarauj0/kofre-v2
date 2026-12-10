@@ -344,12 +344,12 @@ export function GlobalChatPanel({ open, onOpenChange, initialMessage, onInitialM
   const agentSettled = savedAgentExists || defaultChecked
 
   // Resolve which agent is active. Order: persisted choice → default →
-  // first in the list. The picked id always points at an agent that
-  // still exists; falls back gracefully when the persisted one was
-  // archived/deleted.
+  // first in the list. When the workspace had no agents yet and the backend
+  // auto-provisioned a default assistant (e.g. backed by the instance's free
+  // Gemini), `defaultAgent` carries it even before `agentsList` refreshes.
   const activeAgent: Agent | undefined = useMemo(() => {
     if (managedInstance) return defaultAgent
-    if (!agentsList || agentsList.length === 0) return undefined
+    if (!agentsList || agentsList.length === 0) return defaultAgent
     if (persisted.agentId) {
       const hit = agentsList.find((a) => a.id === persisted.agentId)
       if (hit) return hit
@@ -359,8 +359,21 @@ export function GlobalChatPanel({ open, onOpenChange, initialMessage, onInitialM
     }
     return agentsList[0]
   }, [managedInstance, agentsList, persisted.agentId, defaultAgent])
-  const loading = managedInstance ? open && !defaultChecked : loadingAgents
-  const noAgent = managedInstance ? defaultChecked && !defaultAgent : Boolean(agentsList && agentsList.length === 0)
+
+  // If GET /api/agents/default auto-provisioned the workspace's first agent
+  // while `agentsList` was empty, sync the list cache so the Agents page and
+  // switcher see it right away.
+  useEffect(() => {
+    if (!managedInstance && agentsList && agentsList.length === 0 && defaultAgent) {
+      qc.invalidateQueries({ queryKey: ['agents'] })
+    }
+  }, [managedInstance, agentsList, defaultAgent, qc])
+
+  const waitingForDefault = !managedInstance && open && Boolean(agentsList && agentsList.length === 0) && !defaultChecked
+  const loading = managedInstance ? open && !defaultChecked : loadingAgents || waitingForDefault
+  const noAgent = managedInstance
+    ? defaultChecked && !defaultAgent
+    : Boolean(agentsList && agentsList.length === 0 && defaultChecked && !defaultAgent)
 
   const conversationId = activeAgent ? persisted.conversationByAgent?.[activeAgent.id] ?? null : null
 

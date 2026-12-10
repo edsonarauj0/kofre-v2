@@ -11,12 +11,14 @@ import { Label } from '@/components/ui/label'
 import type { DocumentAiSettings } from '@/types'
 
 const SELECT_CLASS = 'w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus-visible:ring-[2px] focus-visible:ring-ring/30'
+const INSTANCE_DEFAULT_VALUE = '__instance_default__'
 
 type Form = { connection_id: string; model: string; vision: 'auto' | 'true' | 'false' }
 
 function formFrom(settings: DocumentAiSettings | undefined): Form {
   return {
-    connection_id: settings?.connection_id ?? '',
+    connection_id: settings?.connection_id
+      ?? (settings?.using_instance_default ? INSTANCE_DEFAULT_VALUE : ''),
     model: settings?.model ?? '',
     vision: settings?.vision ?? 'auto',
   }
@@ -24,7 +26,8 @@ function formFrom(settings: DocumentAiSettings | undefined): Form {
 
 /**
  * Which of the owner's agents LLM connections reads this workspace's
- * documents. No connection: document reading is off here.
+ * documents. When the instance ships a default LLM (e.g. free Gemini),
+ * reading uses it out of the box until the owner switches provider or turns it off.
  */
 export function DocumentAiSettingsSection() {
   const { t } = useTranslation()
@@ -39,12 +42,22 @@ export function DocumentAiSettingsSection() {
     setForm(formFrom(settings))
   }
 
+  const instanceDefaultAvailable = Boolean(settings?.instance_default_available)
+  const instanceDefaultModel = settings?.instance_default_model || settings?.instance_default_provider || ''
+  const usingInstanceDefault = form.connection_id === INSTANCE_DEFAULT_VALUE
+  const canConfigure = connections.length > 0 || instanceDefaultAvailable
+
   const save = useMutation({
-    mutationFn: () => documentAi.updateSettings({
-      connection_id: form.connection_id || null,
-      model: form.model || null,
-      vision: form.vision,
-    }),
+    mutationFn: () => documentAi.updateSettings(
+      usingInstanceDefault
+        ? { connection_id: null, model: null, vision: 'auto', use_instance_default: true }
+        : {
+            connection_id: form.connection_id || null,
+            model: form.model || null,
+            vision: form.vision,
+            use_instance_default: false,
+          },
+    ),
     onSuccess: () => {
       toast.success(t('documentAi.settings.saved'))
       queryClient.invalidateQueries({ queryKey: ['document-ai'] })
@@ -69,7 +82,10 @@ export function DocumentAiSettingsSection() {
       {status?.enabled && (
         <div className="space-y-1 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
           <p className="text-foreground">
-            {t('documentAi.settings.current', { connection: status.connection_name ?? '', model: status.model ?? '' })}
+            {t('documentAi.settings.current', {
+              connection: status.connection_name ?? (status.using_instance_default ? t('agents.instanceDefault') : ''),
+              model: status.model ?? '',
+            })}
           </p>
           <p className={`flex items-start gap-1.5 ${visionTone}`}>
             <VisionIcon size={13} className="mt-px shrink-0" />
@@ -81,7 +97,7 @@ export function DocumentAiSettingsSection() {
         </div>
       )}
 
-      {connections.length === 0 ? (
+      {!canConfigure ? (
         <p className="text-sm text-muted-foreground">
           {t('documentAi.settings.noConnections')}{' '}
           <Link to="/agents/connections" className="text-primary hover:underline">{t('documentAi.settings.manageConnections')}</Link>
@@ -97,6 +113,11 @@ export function DocumentAiSettingsSection() {
               // A model picked for another connection may not exist on this one.
               onChange={(e) => setForm({ ...form, connection_id: e.target.value, model: '' })}
             >
+              {instanceDefaultAvailable && (
+                <option value={INSTANCE_DEFAULT_VALUE}>
+                  {t('documentAi.settings.instanceDefaultOption', { model: instanceDefaultModel })}
+                </option>
+              )}
               <option value="">{t('documentAi.settings.off')}</option>
               {connections.map(c => (
                 <option key={c.id} value={c.id}>{c.name} ({c.kind})</option>
@@ -111,10 +132,12 @@ export function DocumentAiSettingsSection() {
             <Input
               id="document-ai-model"
               value={form.model}
-              disabled={!form.connection_id}
-              placeholder={selected?.default_model
-                ? t('documentAi.settings.modelPlaceholder', { model: selected.default_model })
-                : 'qwen2.5vl:7b'}
+              disabled={!form.connection_id || usingInstanceDefault}
+              placeholder={usingInstanceDefault
+                ? instanceDefaultModel
+                : selected?.default_model
+                  ? t('documentAi.settings.modelPlaceholder', { model: selected.default_model })
+                  : 'qwen2.5vl:7b'}
               onChange={(e) => setForm({ ...form, model: e.target.value })}
             />
           </div>
@@ -124,7 +147,7 @@ export function DocumentAiSettingsSection() {
               id="document-ai-vision"
               className={SELECT_CLASS}
               value={form.vision}
-              disabled={!form.connection_id}
+              disabled={!form.connection_id || usingInstanceDefault}
               onChange={(e) => setForm({ ...form, vision: e.target.value as Form['vision'] })}
             >
               <option value="auto">{t('documentAi.settings.visionAuto')}</option>
@@ -137,7 +160,7 @@ export function DocumentAiSettingsSection() {
       )}
       <p className="text-xs text-muted-foreground">{t('documentAi.settings.privacy')}</p>
 
-      {connections.length > 0 && (
+      {canConfigure && (
         <div className="flex justify-end">
           {/* Until the saved choice is read, the form holds blanks: saving them would turn reading off. */}
           <Button size="sm" disabled={save.isPending || !settingsLoaded} onClick={() => save.mutate()}>

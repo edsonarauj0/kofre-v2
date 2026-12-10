@@ -26,7 +26,7 @@ from typing import Any, AsyncIterator, Literal, Optional, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.config import get_agent_settings
+from app.agents.config import get_agent_settings, get_instance_default_llm
 from app.agents.mcp.client import MCPRegistry
 from app.agents.models.agent import Agent
 from app.agents.providers.base import (
@@ -79,18 +79,22 @@ def _provider_for(agent: Agent):
     seam to inject a scripted provider. Production goes through
     `_provider_and_model_for` which prefers user-managed connections.
     """
+    default_llm = get_instance_default_llm()
     if agent.is_managed:
         # The operator's MANAGED_ASSISTANT_PROVIDER, read on every run; the
         # row's own provider is never used (ADR 0064).
         name = managed_assistant.managed_provider_name()
     else:
-        name = agent.provider or os.getenv("AGENTS_DEFAULT_PROVIDER", "ollama")
+        name = agent.provider or default_llm.provider
     api_key = ""
     base_url = None
     if name == "openai":
         api_key = os.getenv("AGENTS_OPENAI_API_KEY", "")
     elif name == "anthropic":
         api_key = os.getenv("AGENTS_ANTHROPIC_API_KEY", "")
+    elif name == "gemini":
+        api_key = os.getenv("AGENTS_GEMINI_API_KEY", "")
+        base_url = os.getenv("AGENTS_GEMINI_BASE_URL") or None
     elif name == "ollama":
         base_url = os.getenv("AGENTS_OLLAMA_BASE_URL", "http://ollama:11434")
     elif name == "openai_compatible":
@@ -104,7 +108,7 @@ def _model_for(agent: Agent) -> str:
         return managed_assistant.managed_model()
     if agent.model:
         return agent.model
-    return os.getenv("AGENTS_DEFAULT_MODEL", "")
+    return get_instance_default_llm().model
 
 
 async def _connection_for(session, agent: Agent):
@@ -144,8 +148,11 @@ async def _provider_and_model_for(session, agent: Agent):
 
     conn = await _connection_for(session, agent)
     if conn is not None:
+        from app.agents.providers.gemini import DEFAULT_GEMINI_MODEL
+
         provider = connection_service.build_provider_for_connection(conn)
-        model = agent.model or conn.default_model or os.getenv("AGENTS_DEFAULT_MODEL", "")
+        fallback_model = DEFAULT_GEMINI_MODEL if conn.kind == "gemini" else os.getenv("AGENTS_DEFAULT_MODEL", "")
+        model = agent.model or conn.default_model or fallback_model
         return provider, model
 
     return _provider_for(agent), _model_for(agent)

@@ -73,7 +73,7 @@ export default defineConfig(async ({ mode }) => {
           // `mjs` covers the PDF.js worker emitted into static/ (the attachment
           // preview needs it offline); `json` covers the hand-written
           // manifest.json copied from public/ (issue #201).
-          globPatterns: ['**/*.{js,css,html,png,ico,mjs,json}'],
+          globPatterns: ['**/*.{js,css,html,png,svg,ico,mjs,json}'],
           // Optional locales load on demand in src/lib/i18n.ts; skip them in
           // the eager precache so every SW update doesn't download megabytes of
           // unused translations, and cache whichever locale the user picks via

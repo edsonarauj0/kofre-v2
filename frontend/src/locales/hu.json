@@ -1548,7 +1548,8 @@
     "adjustPreviewFell": "A tartozás {{amount}} összeggel csökkent: az egyenleg bevételként való számolás nélkül javul.",
     "adjustPreviewMatches": "Az egyenleg már egyezik a bankéval.",
     "adjustRecorded": "Egyenleg frissítve: {{amount}} rögzítve",
-    "adjustMatched": "Az egyenleg már egyezett, semmi sem lett rögzítve"
+    "adjustMatched": "Az egyenleg már egyezett, semmi sem lett rögzítve",
+    "projectedAmortization": "Tervezett tőketörlesztés"
   },
   "connections": {
     "settings": "Kapcsolat beállításai",
@@ -3600,7 +3601,8 @@
       "autoContext": "Számlakörnyezet automatikus beillesztése",
       "autoContextHint": "Minden beszélgetés elején egy rövid bevezetőt ad hozzá a neveddel, a pénznemeddel, a mai dátummal és a számláid listájával. Így az ügynöknek nem kell rákérdeznie. Tisztán tudásbázis-alapú ügynököknél kapcsold ki.",
       "isDefault": "Alapértelmezett ügynök",
-      "isDefaultHint": "Ezt használja a globális, oldalról becsúszó csevegés (⌘J). Csak egy ügynök lehet alapértelmezett — ha ezt bekapcsolod, a többinél kikapcsol."
+      "isDefaultHint": "Ezt használja a globális, oldalról becsúszó csevegés (⌘J). Csak egy ügynök lehet alapértelmezett — ha ezt bekapcsolod, a többinél kikapcsol.",
+      "instanceDefaultOption": "Példány alapértelmezése ({{model}})"
     },
     "detail": {
       "notFound": "Az ügynök nem található.",
@@ -3844,7 +3846,9 @@
         "voice": "Hang",
         "inUse": "Használatban ebben a munkaterületben",
         "agentsUsing": "Ezt a szolgáltatót használó ügynökök: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "Alapértelmezett AI mellékelve ({{provider}})",
+      "instanceDefaultBannerBody": "Azonnal használható a következővel: {{model}}. Adja hozzá lentebb saját szolgáltatóját, és jelölje alapértelmezettként, ha váltani szeretne."
     },
     "voice": {
       "start": "Üzenet bediktálása",
@@ -4995,7 +4999,8 @@
       "off": "Ki",
       "modelPlaceholder": "A szolgáltató alapértelmezett modellje ({{model}})",
       "manageConnections": "MI-szolgáltatók kezelése",
-      "noConnections": "Még nincs MI-szolgáltatód. Adj hozzá egyet az Ügynököknél a dokumentumok olvasásához."
+      "noConnections": "Még nincs MI-szolgáltatód. Adj hozzá egyet az Ügynököknél a dokumentumok olvasásához.",
+      "instanceDefaultOption": "Példány alapértelmezése ({{model}})"
     },
     "fill": {
       "read": "Kitöltés ebből a fájlból",

@@ -1549,7 +1549,8 @@
     "adjustPreviewFell": "Die Schuld ist um {{amount}} gesunken: der Saldo wird korrigiert, ohne als Einnahme zu zählen.",
     "adjustPreviewMatches": "Der Saldo stimmt bereits mit der Bank überein.",
     "adjustRecorded": "Saldo aktualisiert: {{amount}} gebucht",
-    "adjustMatched": "Der Saldo stimmte bereits, nichts wurde gebucht"
+    "adjustMatched": "Der Saldo stimmte bereits, nichts wurde gebucht",
+    "projectedAmortization": "Geplante Tilgung"
   },
   "connections": {
     "settings": "Verbindungseinstellungen",
@@ -3601,7 +3602,8 @@
       "autoContext": "Kontokontext automatisch einfügen",
       "autoContextHint": "Fügt zu Beginn jeder Konversation eine kurze Zusammenfassung mit deinem Namen, deiner Währung, dem aktuellen Datum und der Kontoliste hinzu. Erspart dem Agenten das Nachfragen. Deaktivieren für reine Wissensdatenbank-Agenten.",
       "isDefault": "Standard-Agent",
-      "isDefaultHint": "Wird vom globalen Slide-over-Chat verwendet (⌘J). Nur ein Agent kann der Standard sein — das Aktivieren löscht es bei anderen."
+      "isDefaultHint": "Wird vom globalen Slide-over-Chat verwendet (⌘J). Nur ein Agent kann der Standard sein — das Aktivieren löscht es bei anderen.",
+      "instanceDefaultOption": "Instanz-Standard ({{model}})"
     },
     "detail": {
       "notFound": "Agent not found.",
@@ -3845,7 +3847,9 @@
         "voice": "Sprache",
         "inUse": "In diesem Arbeitsbereich in Gebrauch",
         "agentsUsing": "Agenten mit diesem Anbieter: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "Standard-KI enthalten ({{provider}})",
+      "instanceDefaultBannerBody": "Sofort einsatzbereit mit {{model}}. Fügen Sie unten Ihren eigenen Anbieter hinzu und legen Sie ihn als Standard fest, wenn Sie wechseln möchten."
     },
     "voice": {
       "start": "Nachricht einsprechen",
@@ -4996,7 +5000,8 @@
       "off": "Aus",
       "modelPlaceholder": "Standardmodell des Anbieters ({{model}})",
       "manageConnections": "KI-Anbieter verwalten",
-      "noConnections": "Du hast noch keinen KI-Anbieter. Füge einen unter Agenten hinzu, um Dokumente zu lesen."
+      "noConnections": "Du hast noch keinen KI-Anbieter. Füge einen unter Agenten hinzu, um Dokumente zu lesen.",
+      "instanceDefaultOption": "Instanz-Standard ({{model}})"
     },
     "fill": {
       "read": "Aus dieser Datei ausfüllen",

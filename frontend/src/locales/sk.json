@@ -1618,7 +1618,8 @@
     "adjustPreviewFell": "Dlh klesol o {{amount}}: zostatok sa opraví bez toho, aby sa počítal ako príjem.",
     "adjustPreviewMatches": "Zostatok už zodpovedá banke.",
     "adjustRecorded": "Zostatok aktualizovaný: zapísané {{amount}}",
-    "adjustMatched": "Zostatok už zodpovedal, nič nebolo zapísané"
+    "adjustMatched": "Zostatok už zodpovedal, nič nebolo zapísané",
+    "projectedAmortization": "Plánovaná splátka istiny"
   },
   "connections": {
     "settings": "Nastavenia prepojenia",
@@ -3766,7 +3767,8 @@
       "autoContext": "Automaticky vložiť kontext účtov",
       "autoContextHint": "Na začiatok každej konverzácie pridá krátky úvod s tvojím menom, menou, dnešným dátumom a zoznamom účtov. Agent sa tak nemusí pýtať. Vypni pre agentov postavených čisto na znalostnej báze.",
       "isDefault": "Predvolený agent",
-      "isDefaultHint": "Používa ho globálny vysúvací chat (⌘J). Predvolený môže byť len jeden agent — zapnutím sa zruší u ostatných."
+      "isDefaultHint": "Používa ho globálny vysúvací chat (⌘J). Predvolený môže byť len jeden agent — zapnutím sa zruší u ostatných.",
+      "instanceDefaultOption": "Predvolené inštancie ({{model}})"
     },
     "detail": {
       "notFound": "Agent sa nenašiel.",
@@ -4018,7 +4020,9 @@
         "voice": "Hlas",
         "inUse": "Používa sa v tomto pracovnom priestore",
         "agentsUsing": "Agenti používajúci tohto poskytovateľa: {{count}}"
-      }
+      },
+      "instanceDefaultBannerTitle": "Predvolená AI zahrnutá ({{provider}})",
+      "instanceDefaultBannerBody": "Pripravená na použitie s {{model}}. Pridajte nižšie vlastného poskytovateľa a nastavte ho ako predvoleného, kedykoľvek budete chcieť prepnúť."
     },
     "voice": {
       "start": "Nadiktovať správu",
@@ -5191,7 +5195,8 @@
       "off": "Vypnuté",
       "modelPlaceholder": "Predvolený model poskytovateľa ({{model}})",
       "manageConnections": "Spravovať poskytovateľov AI",
-      "noConnections": "Zatiaľ nemáte poskytovateľa AI. Pridajte ho v sekcii Agenti, aby ste mohli čítať dokumenty."
+      "noConnections": "Zatiaľ nemáte poskytovateľa AI. Pridajte ho v sekcii Agenti, aby ste mohli čítať dokumenty.",
+      "instanceDefaultOption": "Predvolené inštancie ({{model}})"
     },
     "fill": {
       "read": "Vyplniť z tohto súboru",

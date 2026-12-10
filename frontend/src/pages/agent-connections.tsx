@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Check, CheckCircle2, Edit2, MessageSquare, Mic, Plug, Plus, ScanText, Star, Trash2, XCircle } from 'lucide-react'
+import { ArrowLeft, Check, CheckCircle2, Edit2, MessageSquare, Mic, Plug, Plus, ScanText, Sparkles, Star, Trash2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -24,6 +24,11 @@ export default function AgentConnectionsPage() {
   const [editing, setEditing] = useState<LlmConnection | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; detail: string }>>({})
+
+  const { data: info } = useQuery({
+    queryKey: ['agents-info'],
+    queryFn: () => agents.info(),
+  })
 
   const { data: list, isLoading } = useQuery({
     queryKey: ['agent-connections'],
@@ -131,6 +136,28 @@ export default function AgentConnectionsPage() {
       />
 
       <p className="text-sm text-muted-foreground mb-6 max-w-2xl">{t('agents.connections.subtitle')}</p>
+
+      {info?.instance_default_configured && (
+        <div className="mb-6 rounded-xl border border-primary/20 bg-primary/5 p-4 flex items-start gap-3">
+          <div className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold">
+              {t('agents.connections.instanceDefaultBannerTitle', {
+                provider: info.instance_default_provider === 'gemini'
+                  ? 'Google Gemini'
+                  : (info.instance_default_provider || t('agents.instanceDefault')),
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t('agents.connections.instanceDefaultBannerBody', {
+                model: info.instance_default_model || info.instance_default_provider || '',
+              })}
+            </p>
+          </div>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="bg-card rounded-xl border border-border shadow-sm p-6 text-sm text-muted-foreground">
